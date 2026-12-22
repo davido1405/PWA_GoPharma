@@ -3,6 +3,12 @@
 > Exécution de la check-list de recette fonctionnelle du 18/10/2026.
 > Périmètre : **local uniquement** — front PHP `http://localhost:8080`, API Node `http://localhost:4000/api`
 > (Cloudinary en mode simulé), base MySQL `assurappci`. Aucune cible distante, aucun secret affiché.
+> **Mise à jour 2026-12-22** : durcissement sécurité PWA/API (CSP stricte,
+> Leaflet auto-hébergé, routeur/`.htaccess` allowlist, purge du cache API à la
+> déconnexion, cache `gopharma-v15`). Détail et changements cassants dans
+> `RAPPORT_SECURITE.md` (section « Mise à jour sécurité »). Les compteurs de
+> recette ci-dessous restent ceux de la passe du 24/10/2026.
+>
 > **Version 4.3 — suppression des données de démonstration** (voir §2sexies) : le tableau de bord
 > n'affiche plus **aucune donnée fictive** (annonces, abonnés, statistiques, abonnement). Les modules
 > Annonces, Newsletter et Statistiques restent visibles dans le menu mais affichent un écran

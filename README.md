@@ -8,10 +8,11 @@ AssurAppCI : page d'accueil, inscription, connexion et tableau de bord
 > Les modules Annonces et Statistiques ainsi que les abonnements, forfaits,
 > newsletters et notifications ont été retirés de l'API, de la base et de la PWA.
 
-Le site est écrit en **PHP** (pages + API locale) et parle directement à la base
-MySQL — avec un simple interrupteur pour basculer vers l'API distante en
-production. Le code Flutter de l'application (partie utilisateur/client) n'a
-**pas** été modifié.
+Le site est écrit en **PHP** (pages et assets servis par `router.php` en
+développement ou Apache en production) et appelle l'**API Node** en direct :
+`http://localhost:4000/api` en local, API Railway en production. Il n'y a plus
+de relais PHP `/api`. Le code Flutter de l'application (partie
+utilisateur/client) n'a **pas** été modifié.
 
 ## Pages
 
@@ -24,7 +25,7 @@ production. Le code Flutter de l'application (partie utilisateur/client) n'a
 
 ## Pile technique
 
-- **PHP 8** : pages, API locale (`api/`), configuration (`config/app.php`)
+- **PHP 8** : pages, routeur allowlist, configuration sans secrets (`config/app.php`)
 - **MySQL** : base locale `assurappci` (ou API distante en production)
 - HTML5 + [Tailwind CSS](https://tailwindcss.com) 3.4 (compilé, **sans CDN**)
 - JavaScript vanilla (aucun framework)
@@ -40,7 +41,8 @@ npm start          # http://localhost:8080
 ```
 
 - Pages : <http://localhost:8080/> (la racine `router.php` sert `index.php`)
-- API locale : <http://localhost:8080/api/assurance>
+- API Node locale : <http://localhost:4000/api> (la PWA n'expose pas de relais PHP `/api`)
+- Configuration locale : copier `config/app.local.example.php` vers `config/app.local.php` (fichier ignoré par git) et y renseigner l'environnement et les éventuels identifiants de base
 
 `npm run watch` surveille les fichiers CSS pendant le développement.
 
@@ -51,17 +53,28 @@ npm start          # http://localhost:8080
 | Gérant | `GERANT001` | `+2250701010101` (ou `0701010101`) | `gerant123` → PHARM001 / PHARM002 |
 | Gérant | `GERANT002` | `+2250751010102` (ou `0751010102`) | `gerant123` → PHARM003 |
 
-Les codes PIN sont stockés en clair dans la base locale (comportement identique à
-l'application mobile) ; `route_connexion` accepte `hash_equals` **ou**
-`password_verify` pour rester compatible avec un hash.
+Les codes PIN font 4 à 6 chiffres et sont hachés en bcrypt par l'API. Un ancien
+PIN stocké en clair est accepté **une seule fois** à la connexion, puis migré
+obligatoirement en bcrypt (si la migration échoue, la connexion est refusée).
+Les comptes ci-dessus sont des exemples de la base locale de développement : ne
+jamais les utiliser en production.
 
 ## Configuration : local ⇄ production
 
-**Un seul fichier : `config/app.php`.**
+`config/app.php` **ne contient plus aucun secret**. Les valeurs par défaut sont
+neutres (`APP_ENV='prod'`, identifiants BDD vides) et peuvent être surchargées :
+
+- par `config/app.local.php` (copié depuis `config/app.local.example.php`, **ignoré
+  par git**, jamais versionné) ;
+- ou par des variables d'environnement : `APP_ENV`, `APP_DEBUG`, `BDD_HOST`,
+  `BDD_PORT`, `BDD_NOM`, `BDD_USER`, `BDD_PASS`.
 
 ```php
-const APP_ENV   = 'local';   // 'local' | 'prod'
-const APP_DEBUG = false;     // drapeau de débogage exposé au JS
+// config/app.local.php (exemple local)
+return [
+    'APP_ENV'   => 'local', // 'local' | 'prod'
+    'APP_DEBUG' => false,
+];
 ```
 
 | `APP_ENV` | `api_base()` | État |
@@ -81,18 +94,41 @@ même Wi-Fi). En ligne de commande (scripts, migrations, tests) : local.
 > doit contenir le domaine du site, sinon le navigateur bloque les réponses.
 > Voir `RAPPORT_ETAT_PROJET.md`.
 
+### Sécurité des pages et du serveur
+
+- **CSP stricte sans script inline** : la configuration `env`/`apiBase`/`debug`
+  est injectée dans une balise `<meta name="gopharma-config" content="...">`
+  lue par `assets/js/config.js` ; aucun `window.GOPHARMA_CONFIG` inline dans les
+  pages.
+- **En-têtes de sécurité** émis par `config/app.php` (et en repli par
+  `.htaccess`) : `Content-Security-Policy`, `X-Content-Type-Options`,
+  `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`,
+  `Cross-Origin-Opener-Policy`, `Strict-Transport-Security` en HTTPS.
+- **Leaflet auto-hébergé** dans `assets/vendor/leaflet/` (plus aucun CDN unpkg
+  dans `carte.php`).
+- **Routeur durci** : `router.php` et `.htaccess` bloquent les fichiers cachés,
+  `config/`, `scripts/`, `tests/`, `node_modules/`, les rapports `.md`, les
+  fichiers `.sql/.log/.ini/.sh/...` et les fichiers internes (`router.php`,
+  `Dockerfile`, `package*.json`, `tailwind.config.js`). Les scripts PHP refusent
+  l'exécution en CLI hors usage prévu.
+- **Docker** : image multi-étapes, `npm ci`, utilisateur non-root `www-data`,
+  `.dockerignore` excluant `scripts/`, `tests/`, `config/app.local.php`, etc.
+
 ## Mise en production
 
 Voir `RAPPORT_ETAT_PROJET.md` (verdict, bloquants, checklist ordonnée). Il reste,
 côté hébergement :
 
-1. merger la branche API `impl/securite-jwt-bcrypt` dans `main` et définir
+1. déployer la branche API `fix/prerequis-pwa` et définir
    `NODE_ENV=production`, `CORS_ALLOWED_ORIGINS=https://<domaine>`, `JWT_KEY`,
-   `JWT_REFRESH_KEY` (recommandé, sinon repli sur `JWT_KEY`) et
-   les identifiants MySQL côté Railway ;
+   `JWT_REFRESH_KEY` (deux secrets distincts), `AUTH_STRICT_MODE=true` (imposé
+   de toute façon en production), `TRUST_PROXY` selon l'hébergeur et les
+   identifiants MySQL d'un utilisateur dédié avec TLS (`MYSQL_SSL=true`,
+   `MYSQL_SSL_CA` si certificat privé) ;
 2. importer le schéma et les données réelles dans la base de production ;
 3. déployer le dossier en HTTPS, vérifier le parcours complet depuis le domaine ;
-4. incrémenter `CACHE_NAME` dans `sw.js` après tout changement de front.
+4. incrémenter `CACHE_NAME` dans `sw.js` après tout changement de front
+   (actuellement `gopharma-v15`).
 
 Le fichier `.htaccess` fourni à la racine (Apache / WAMP / XAMPP) gère la
 réécriture de `/` vers `index.php`, l'accès sans extension et le service des
@@ -114,7 +150,7 @@ Les pages et les assets sont servis **cache d'abord** par le service worker
 (`sw.js`). Après **toute** modification d'une page, d'un script ou d'une feuille
 de style :
 
-1. **incrémenter `CACHE_NAME`** dans `sw.js` (`gopharma-v11` → `gopharma-v12`…) ;
+1. **incrémenter `CACHE_NAME`** dans `sw.js` (actuellement `gopharma-v15`) ;
 2. recharger l'application : le navigateur détecte le nouveau service worker et
    propose « Nouvelle version disponible. Recharger ? ».
 
@@ -127,22 +163,17 @@ Apache) pour que la mise à jour soit détectée tout de suite.
 ## Architecture
 
 ```
-navigateur ── /api/... ──▶ router.php (dev) ou .htaccess (prod)
-                              │
-                              ▼
-                        api/index.php  ── APP_ENV='prod' ──▶ API distante (proxy)
-                              │ APP_ENV='local'
-                              ▼
-                        api/handlers/* ──▶ MySQL locale
+navigateur ── pages PHP / assets ──▶ router.php (dev) ou Apache + .htaccess (prod)
+navigateur ── fetch(apiBase) ──────▶ API Node (localhost:4000 en local, Railway en prod)
 ```
 
-- `api/bootstrap.php` : connexion PDO, lecture de la requête (JSON, query,
-  `POST` form-data, **`PUT` multipart parsé à la main**), réponses JSON,
-  résolution des codes pharmacie/gérant (`code_demande()`,
-  `code_pharmacie_demande()`, `variantes_numero()`).
-- `api/handlers/` : `auth`, `pharmacie`, `divers`.
-- Une route accepte indifféremment le code d'une pharmacie **ou** celui de son
-  gérant (`GERANT…`/`USER…`) : la résolution se fait via `utilisateur_gerant`.
+- Aucun relais PHP `/api` : `router.php` répond `404` JSON sur `/api/*`.
+- `config/app.php` expose `config_frontend()` (métadonnée JSON) et
+  `entetes_securite()` ; `assets/js/config.js` lit la balise meta.
+- `assets/vendor/leaflet/` contient Leaflet 1.9.4 auto-hébergé (CSS, JS et
+  marqueurs) pour `carte.php`.
+- `router.php` (dev) et `.htaccess` (Apache) appliquent la même allowlist :
+  pages publiques + `/assets/`, `/sw.js`, `/manifest.webmanifest`.
 
 ## Routes utilisées (module pharmacies)
 
@@ -150,6 +181,7 @@ navigateur ── /api/... ──▶ router.php (dev) ou .htaccess (prod)
 | ---------------------- | ------- | -------------------------------------- |
 | Inscription            | POST    | `/utilisateur/inscription`             |
 | Connexion              | POST    | `/utilisateur/connexion`               |
+| Déconnexion (révocation refresh token) | POST | `/utilisateur/deconnexion`          |
 | Profil utilisateur     | POST    | `/utilisateur/profilutilisateur`       |
 | Profil pharmacie       | POST    | `/pharmacie/profilPharmacie`           |
 | Création pharmacie     | POST    | `/pharmacie/ajouterPharmacie`          |
@@ -172,8 +204,9 @@ navigateur ── /api/... ──▶ router.php (dev) ou .htaccess (prod)
   désormais `latitudePharmacie` et `longitudePharmacie` valides en Côte d'Ivoire
   (sinon `400`) ; `PUT /pharmacie/modifierpharmacie` valide les coordonnées si
   elles sont fournies (les deux à la fois).
-- Cache PWA : `CACHE_NAME` porté à `gopharma-v13` (ajout de
-  `assets/js/localisation.js` et mise à jour des pages).
+- Cache PWA : `CACHE_NAME` porté à `gopharma-v15` (ajout de
+  `assets/js/localisation.js`, CSP/meta de configuration, Leaflet local et purge
+  du cache API à la déconnexion).
 
 ## Base de données
 
@@ -199,11 +232,11 @@ D:\AssurAppCI-Web
 ├── router.php              # front controller de dev (php -S)
 ├── .htaccess               # réécriture pour Apache / WAMP
 ├── config/
-│   └── app.php             # ★ APP_ENV : 'local' | 'prod'
-├── api/
-│   ├── index.php           # table de routes + relais de production
-│   ├── bootstrap.php       # PDO, requêtes, réponses JSON, helpers
-│   └── handlers/           # auth, pharmacie, divers
+│   ├── app.php             # configuration + en-têtes de sécurité (sans secrets)
+│   ├── app.local.example.php # modèle de surcharge locale
+│   └── app.local.php       # surcharge locale (ignorée par git)
+├── .htaccess               # réécriture + blocage des fichiers internes
+├── Dockerfile / .dockerignore
 ├── tailwind.config.js
 ├── package.json
 ├── assets/
@@ -211,8 +244,9 @@ D:\AssurAppCI-Web
 │   ├── css/app.css         # compilé (minifié)
 │   ├── img/logo.png        # logo GoPharma
 │   ├── img/logo-icone.png  # icône / favicon
+│   ├── vendor/leaflet/     # Leaflet 1.9.4 auto-hébergé
 │   └── js/
-│       ├── config.js       # lit window.GOPHARMA_CONFIG
+│       ├── config.js       # lit la balise meta gopharma-config
 │       ├── api.js          # client HTTP + session + endpoints
 │       ├── ui.js           # icônes, notifications, boîtes de dialogue
 │       ├── landing.js
@@ -256,6 +290,11 @@ Après inscription, le compte est connecté automatiquement et redirigé vers
 `dashboard.php#/profil` — si aucune pharmacie n'est encore rattachée au gérant,
 le profil s'affiche en **mode création** (bannière, bouton « Créer ma
 pharmacie »).
+
+À la déconnexion, le front appelle `POST /utilisateur/deconnexion` (au mieux)
+pour révoquer le refresh token, purge la session (`sessionStorage` et
+`localStorage`) puis vide le cache des réponses API du service worker
+(`gopharma-data-v1`).
 
 ## Données d'exemple de l'application mobile
 
