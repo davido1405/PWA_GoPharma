@@ -4,6 +4,7 @@
 .dockerignore
 node_modules
 tests
+scripts
 config/app.local.php
 .env
 .env.*
