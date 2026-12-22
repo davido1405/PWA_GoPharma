@@ -747,6 +747,15 @@
       tone: 'danger',
     });
     if (confirme) {
+      const refreshToken = Session.refreshToken();
+      if (refreshToken) {
+        try {
+          await Api.post(Endpoints.deconnexion, { refresh_token: refreshToken });
+        } catch (err) {
+          /* La révocation serveur est un plus : la session locale est effacée
+             même en cas d'incident réseau. */
+        }
+      }
       Session.clear();
       window.location.href = '/connexion';
     }

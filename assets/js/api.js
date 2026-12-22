@@ -249,6 +249,7 @@ const Endpoints = {
   connexion: '/utilisateur/connexion',
   inscription: '/utilisateur/inscription',
   refresh: '/utilisateur/refresh',
+  deconnexion: '/utilisateur/deconnexion',
   profilPharmacie: '/pharmacie/profilPharmacie',
   ajouterPharmacie: '/pharmacie/ajouterPharmacie',
   assurances: '/assurance',
