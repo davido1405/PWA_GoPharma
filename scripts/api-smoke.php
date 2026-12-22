@@ -10,6 +10,12 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit("Not found\n");
+}
+
 require __DIR__ . '/../config/app.php';
 
 const BASE = 'http://localhost:8080';

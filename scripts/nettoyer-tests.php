@@ -1,5 +1,11 @@
 <?php
 /* Nettoyage du compte de test créé par api-smoke.php lors d'une exécution interrompue. */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit("Not found\n");
+}
+
 require __DIR__ . '/../api/bootstrap.php';
 
 $pdo = db();

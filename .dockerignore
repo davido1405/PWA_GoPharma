@@ -1,0 +1,11 @@
+.git
+.gitignore
+.htaccess
+.dockerignore
+node_modules
+tests
+config/app.local.php
+.env
+.env.*
+*.md
+assets/uploads

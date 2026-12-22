@@ -5,6 +5,13 @@ Options -Indexes
 
 RewriteEngine On
 
+# Blocage des dossiers internes, fichiers cachés et secrets (mêmes règles que
+# router.php pour le serveur PHP intégré).
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^(?:scripts|tests|config|node_modules|vendor)(?:/|$) - [F,L]
+RewriteRule ^(?:router\.php|Dockerfile|package(?:-lock)?\.json|tailwind\.config\.js)$ - [F,L]
+RewriteRule \.(?:md|sql|log|ini|sh|bat|ps1|lock)$ - [F,L]
+
 # Pas de relais PHP : le front appelle directement l'API Node (config/app.php).
 # (L'ancienne règle « ^api(/.*)?$ api/index.php » pointait vers un dossier absent.)
 
