@@ -2,14 +2,11 @@
 
 Refonte web de toute la partie **gestion de la pharmacie** de l'application
 AssurAppCI : page d'accueil, inscription, connexion et tableau de bord
-(profil, annonces, newsletter, abonnement, statistiques).
+(profil, annonces, statistiques).
 
-> **État des modules payants (v4.3).** Le tableau de bord n'affiche **aucune donnée
-> fictive**. Le forfait **Gratuit** n'ouvre pas encore Annonces, Newsletter et
-> Statistiques : ces modules restent visibles dans le menu mais affichent un écran
-> « bientôt disponible » (aucune donnée, aucun bouton d'action). La page Abonnement
-> liste les forfaits **réels** de l'API ; la souscription en ligne est désactivée
-> (« Bientôt disponible ») tant que le paiement n'est pas ouvert.
+> **État des modules.** Le tableau de bord n'affiche **aucune donnée fictive**.
+> Les modules Annonces et Statistiques sont accessibles directement ; les
+> abonnements, forfaits et newsletters ayant été retirés de l'API et de la base.
 
 Le site est écrit en **PHP** (pages + API locale) et parle directement à la base
 MySQL — avec un simple interrupteur pour basculer vers l'API distante en
@@ -20,10 +17,10 @@ production. Le code Flutter de l'application (partie utilisateur/client) n'a
 
 | Fichier          | Rôle |
 | ---------------- | ---- |
-| `index.php`      | Landing page : présentation, fonctionnalités, étapes, forfaits |
+| `index.php`      | Landing page : présentation, fonctionnalités, étapes |
 | `inscription.php`| Inscription en 3 étapes (infos perso → code PIN → infos pharmacie facultatives, créables plus tard depuis le tableau de bord) |
 | `connexion.php`  | Connexion du gérant (numéro + code PIN) |
-| `dashboard.php`  | Tableau de bord (navigation par ancre `#/vue`) : accueil, profil pharmacie (+ création de pharmacie), annonces, newsletter, statistiques, abonnement |
+| `dashboard.php`  | Tableau de bord (navigation par ancre `#/vue`) : accueil, profil pharmacie (+ création de pharmacie), annonces, statistiques |
 
 ## Pile technique
 
@@ -143,8 +140,7 @@ navigateur ── /api/... ──▶ router.php (dev) ou .htaccess (prod)
   `POST` form-data, **`PUT` multipart parsé à la main**), réponses JSON,
   résolution des codes pharmacie/gérant (`code_demande()`,
   `code_pharmacie_demande()`, `variantes_numero()`).
-- `api/handlers/` : `auth`, `pharmacie`, `abonnements`, `annonces`,
-  `newsletter`, `divers`.
+- `api/handlers/` : `auth`, `pharmacie`, `annonces`, `divers`.
 - Une route accepte indifféremment le code d'une pharmacie **ou** celui de son
   gérant (`GERANT…`/`USER…`) : la résolution se fait via `utilisateur_gerant`.
 
@@ -160,60 +156,33 @@ navigateur ── /api/... ──▶ router.php (dev) ou .htaccess (prod)
 | Mise à jour du profil  | PUT     | `/pharmacie/modifierpharmacie`         |
 | Statut de garde        | PUT     | `/pharmacie/modifierstatutgarde`       |
 | Liste des assurances   | GET     | `/assurance`                           |
-| Forfaits               | GET     | `/abonnements/forfaits`                |
-| Abonnement actif       | GET     | `/abonnements/actif`                   |
-| Historique             | GET     | `/abonnements/historique/{code}`       |
-| Souscription           | POST    | `/abonnements/souscrire`               |
-| Contrôle d'accès       | POST    | `/abonnements/verifier-acces`          |
-| Consommation du forfait| GET     | `/abonnements/utilisation/{code}`      |
 | Annonces               | GET     | `/annonces/pharmacie`                  |
 | Publication d'annonce  | POST    | `/annonces/envoyer`                    |
 | Suppression d'annonce  | DELETE  | `/annonces`                            |
-| Abonnés newsletter     | POST    | `/newsLetters/abonnement`              |
-| Envoi de newsletter    | POST    | `/newsletters/envoyer`                 |
 
-La newsletter est envoyée via `/newsletters/envoyer` (table `envoi_newsletter` +
-notifications aux abonnés). Si la route distante n'existe pas (404/405), le
-front-end bascule automatiquement sur `/annonces/envoyer` avec
-`type_annonce = "Newsletter"` (type existant dans la table `type_annonce`).
+## Statistiques (annonces)
 
-## Statistiques (annonces & newsletter)
+La vue **Statistiques** se trouve dans le menu latéral :
 
-La vue **Statistiques** se trouve dans le menu latéral et se divise en trois
-blocs, selon les fonctionnalités du forfait :
-
-| Bloc                  | Contenu                                                                 | Fonctionnalité requise |
-| --------------------- | ----------------------------------------------------------------------- | ---------------------- |
-| Indicateurs (KPI)     | annonces publiées, vues cumulées, vues moyennes, nouveaux abonnés       | `STATS_BASE`           |
-| Classement + newsletter | top 6 annonces par vues, abonnés / actifs / taux / dernier abonnement | `STATS_BASE`           |
-| Graphiques            | vues par annonce, répartition par type, évolution sur 6 mois, statut des abonnés, rythme de publication | `STATS_AVANCEES` |
-| Consommation du forfait | jauges d'utilisation (`/abonnements/utilisation/{code}`)              | `STATS_BASE`           |
+| Bloc                  | Contenu                                                                 |
+| --------------------- | ----------------------------------------------------------------------- |
+| Indicateurs (KPI)     | annonces publiées sur la période, vues cumulées, vues moyennes          |
+| Classement            | top 6 annonces par vues                                                 |
+| Graphiques            | vues par annonce, répartition par type, rythme de publication           |
 
 - Sélecteur de période : **7 jours / 30 jours / Tout** (recalcul à la volée).
-- Sans `STATS_BASE` (cas du forfait **Gratuit**) → l'écran du module est remplacé
-  par une carte « Statistiques : bientôt disponible » (aucune donnée affichée,
-  aucun bouton d'action) avec un lien vers les forfaits. Idem pour **Annonces**
-  et **Newsletter** : les modules restent visibles dans le menu, mais ne sont pas
-  encore ouverts par le forfait gratuit.
-- Avec `STATS_BASE` mais sans `STATS_AVANCEES` → les graphiques sont remplacés
-  par une carte « Découvrir Premium ».
 - Les graphiques sont dessinés en SVG/HTML maison (`assets/js/charts.js`),
   aucune bibliothèque externe.
-
-Forfaits : **Gratuit** 0 FCFA/365 j, **Standard** 15 000 FCFA/30 j,
-**Premium** 30 000 FCFA/30 j.
 
 ## Base de données
 
 `php scripts/maj-base.php` (ou `npm run db:maj`) applique, de façon
 **idempotente**, les ajouts nécessaires au dump `D:\Téléchargements\assurappci.sql` :
 
-- table **`envoi_newsletter`** (suivi des envois) + clé étrangère vers `pharmacie` ;
 - vue **`vue_statistiques_pharmacie`** : indicateurs agrégés par pharmacie ;
 - index de performance :
   `annonce(date_publication)`, `historique_vue(date_vue)` et
-  `(id_annonce, date_vue)`, `newsletter(date_abonnement)`,
-  `vues_pharmacie(code_pharmacie, date_vue)`, `envoi_newsletter(code_pharmacie, date_envoi)`.
+  `(id_annonce, date_vue)`, `vues_pharmacie(code_pharmacie, date_vue)`.
 
 Les données affichées sont calculées côté navigateur à partir des routes
 existantes ; ces ajouts permettent à l'API de servir des séries historiques
@@ -239,8 +208,7 @@ D:\AssurAppCI-Web
 ├── api/
 │   ├── index.php           # table de routes + relais de production
 │   ├── bootstrap.php       # PDO, requêtes, réponses JSON, helpers
-│   └── handlers/           # auth, pharmacie, abonnements, annonces,
-│                           # newsletter, divers
+│   └── handlers/           # auth, pharmacie, annonces, divers
 ├── tailwind.config.js
 ├── package.json
 ├── assets/
@@ -278,7 +246,7 @@ php -l config/app.php         # syntaxe PHP (et idem pour chaque fichier)
 ```
 
 `npm test` et `npm run test:api` suppriment les données qu'ils créent
-(comptes, pharmacies, annonces, newsletters).
+(comptes, pharmacies, annonces).
 
 ## Session
 

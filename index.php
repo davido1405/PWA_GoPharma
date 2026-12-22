@@ -12,7 +12,7 @@ require_once __DIR__ . '/config/app.php';
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GoPharma — Espace pharmacie</title>
-  <meta name="description" content="GoPharma accompagne les gérants de pharmacie : profil, horaires, assurances acceptées, annonces, newsletters et abonnements depuis une seule interface." />
+  <meta name="description" content="GoPharma accompagne les gérants de pharmacie : profil, horaires, assurances acceptées et annonces depuis une seule interface." />
   <link rel="icon" type="image/png" href="assets/img/logo-icone.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -34,7 +34,6 @@ require_once __DIR__ . '/config/app.php';
       <nav class="hidden items-center gap-1 xl:flex" aria-label="Navigation principale">
         <a href="#fonctionnalites" class="btn-nav px-3">Fonctionnalités</a>
         <a href="#fonctionnement" class="btn-nav px-3">Fonctionnement</a>
-        <a href="#forfaits" class="btn-nav px-3">Forfaits</a>
         <a href="pharmacies" class="btn-nav px-3">Pharmacies</a>
       </nav>
 
@@ -52,7 +51,6 @@ require_once __DIR__ . '/config/app.php';
       <div class="container-page flex flex-col gap-2 py-4">
         <a href="#fonctionnalites" class="btn-nav w-full justify-start">Fonctionnalités</a>
         <a href="#fonctionnement" class="btn-nav w-full justify-start">Fonctionnement</a>
-        <a href="#forfaits" class="btn-nav w-full justify-start">Forfaits</a>
         <a href="pharmacies" class="btn-nav w-full justify-start">Pharmacies</a>
         <a href="inscription" class="btn-nav w-full justify-start">Créer un compte</a>
         <a href="connexion" class="btn-primary mt-1 w-full">Espace pharmacie</a>
@@ -73,7 +71,7 @@ require_once __DIR__ . '/config/app.php';
             <span class="text-brand-800">depuis un seul écran.</span>
           </h1>
           <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
-            Horaires, assurances acceptées, annonces, newsletters et abonnements : GoPharma
+            Horaires, assurances acceptées et annonces : GoPharma
             rassemble le pilotage de votre officine dans une interface claire, rapide et
             accessible sur ordinateur comme sur mobile.
           </p>
@@ -119,19 +117,9 @@ require_once __DIR__ . '/config/app.php';
 
             <div class="grid gap-4 p-6 sm:grid-cols-2">
               <div class="rounded-xl border border-slate-200 p-4">
-                <p class="stat-label">Forfait actuel</p>
-                <p class="mt-1 text-lg font-bold text-slate-900">Standard</p>
-                <p class="text-xs text-slate-500">18 jours restants</p>
-              </div>
-              <div class="rounded-xl border border-slate-200 p-4">
-                <p class="stat-label">Abonnés newsletter</p>
-                <p class="mt-1 text-lg font-bold text-slate-900">248</p>
-                <p class="text-xs text-brand-600">+12 cette semaine</p>
-              </div>
-              <div class="rounded-xl border border-slate-200 p-4">
                 <p class="stat-label">Annonces publiées</p>
                 <p class="mt-1 text-lg font-bold text-slate-900">5</p>
-                <p class="text-xs text-slate-500">sur 5 disponibles</p>
+                <p class="text-xs text-slate-500">visibles par les patients</p>
               </div>
               <div class="rounded-xl border border-slate-200 p-4">
                 <p class="stat-label">Vues du profil</p>
@@ -182,8 +170,8 @@ require_once __DIR__ . '/config/app.php';
           <p class="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">Suivi des gardes</p>
         </div>
         <div class="min-w-0">
-          <p class="break-words text-xl font-bold text-brand-800 sm:text-2xl">3 forfaits</p>
-          <p class="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">Adaptés à votre activité</p>
+          <p class="break-words text-xl font-bold text-brand-800 sm:text-2xl">Gratuit</p>
+          <p class="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">Accès à l'espace</p>
         </div>
       </div>
     </section>
@@ -194,8 +182,8 @@ require_once __DIR__ . '/config/app.php';
           <span class="eyebrow">Fonctionnalités</span>
           <h2 class="section-title mt-3">Tout ce dont votre officine a besoin</h2>
           <p class="mt-4 text-lg text-slate-600">
-            Six modules pensés pour le quotidien du gérant, du maintien du profil à la
-            fidélisation de vos patients.
+            Quatre modules pensés pour le quotidien du gérant, du maintien du profil à la
+            publication de vos annonces.
           </p>
         </div>
 
@@ -234,17 +222,6 @@ require_once __DIR__ . '/config/app.php';
           </article>
 
           <article class="card p-6 transition hover:-translate-y-1 hover:border-brand-200">
-            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-50 text-accent-500">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-6 w-6"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
-            </span>
-            <h3 class="mt-5 text-lg font-semibold text-slate-900">Newsletters</h3>
-            <p class="mt-2 text-sm leading-relaxed text-slate-600">
-              Suivez le nombre d'abonnés à votre pharmacie et gardez-les informés
-              régulièrement.
-            </p>
-          </article>
-
-          <article class="card p-6 transition hover:-translate-y-1 hover:border-brand-200">
             <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-6 w-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
             </span>
@@ -252,17 +229,6 @@ require_once __DIR__ . '/config/app.php';
             <p class="mt-2 text-sm leading-relaxed text-slate-600">
               Sélectionnez les compagnies prises en charge pour informer vos patients avant
               leur venue.
-            </p>
-          </article>
-
-          <article class="card p-6 transition hover:-translate-y-1 hover:border-brand-200">
-            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-50 text-accent-500">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-6 w-6"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"/></svg>
-            </span>
-            <h3 class="mt-5 text-lg font-semibold text-slate-900">Abonnements</h3>
-            <p class="mt-2 text-sm leading-relaxed text-slate-600">
-              Choisissez le forfait adapté, suivez vos consommations et débloquez les
-              fonctionnalités avancées.
             </p>
           </article>
         </div>
@@ -302,63 +268,8 @@ require_once __DIR__ . '/config/app.php';
             <span class="flex h-10 w-10 items-center justify-center rounded-full bg-accent-500 text-sm font-bold text-white">3</span>
             <h3 class="mt-5 text-lg font-semibold text-white">Publiez et suivez</h3>
             <p class="mt-2 text-sm leading-relaxed text-brand-100">
-              Annonces, newsletters et statistiques depuis le tableau de bord, où que vous soyez.
+              Annonces et statistiques depuis le tableau de bord, où que vous soyez.
             </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="forfaits" class="py-20 lg:py-28">
-      <div class="container-page">
-        <div class="mx-auto max-w-2xl text-center">
-          <span class="eyebrow">Forfaits</span>
-          <h2 class="section-title mt-3">Une formule pour chaque officine</h2>
-          <p class="mt-4 text-lg text-slate-600">
-            Commencez gratuitement, évoluez lorsque votre activité grandit.
-          </p>
-        </div>
-
-        <div class="mt-14 grid gap-6 lg:grid-cols-3">
-          <div class="card flex flex-col p-7">
-            <h3 class="text-lg font-semibold text-slate-900">Gratuit</h3>
-            <p class="mt-4 text-4xl font-extrabold text-slate-900">0 FCFA</p>
-            <p class="mt-1 text-sm text-slate-500">pour 365 jours</p>
-            <ul class="mt-6 space-y-3 text-sm text-slate-600">
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> Profil de base</li>
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> Horaires d'ouverture</li>
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> Localisation sur la carte</li>
-            </ul>
-            <a href="inscription" class="btn-ghost btn-block mt-8">Commencer</a>
-          </div>
-
-          <div class="card relative flex flex-col border-2 border-brand-800 p-7 lg:-mt-4 lg:mb-4">
-            <span class="chip absolute -top-3 left-7 bg-brand-800 text-white">Recommandé</span>
-            <h3 class="text-lg font-semibold text-slate-900">Standard</h3>
-            <p class="mt-4 text-4xl font-extrabold text-slate-900">15 000 FCFA</p>
-            <p class="mt-1 text-sm text-slate-500">pour 30 jours</p>
-            <ul class="mt-6 space-y-3 text-sm text-slate-600">
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> Tout le forfait Gratuit</li>
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> Photo et assurances acceptées</li>
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> Statistiques de base</li>
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> 10 newsletters par mois</li>
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> 5 annonces par mois</li>
-            </ul>
-            <a href="inscription" class="btn-primary btn-block mt-8">Choisir Standard</a>
-          </div>
-
-          <div class="card flex flex-col p-7">
-            <h3 class="text-lg font-semibold text-slate-900">Premium</h3>
-            <p class="mt-4 text-4xl font-extrabold text-slate-900">30 000 FCFA</p>
-            <p class="mt-1 text-sm text-slate-500">pour 30 jours</p>
-            <ul class="mt-6 space-y-3 text-sm text-slate-600">
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> Tout le forfait Standard</li>
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> Statistiques avancées</li>
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> Newsletters et annonces illimitées</li>
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> Badge vérifié</li>
-              <li class="flex gap-3"><span class="text-brand-500">&#10003;</span> Priorité dans les recherches</li>
-            </ul>
-            <a href="inscription" class="btn-ghost btn-block mt-8">Choisir Premium</a>
           </div>
         </div>
       </div>
@@ -412,7 +323,7 @@ require_once __DIR__ . '/config/app.php';
         <img src="assets/img/logo.png" alt="GoPharma" class="h-12 w-auto" />
         <p class="mt-4 max-w-md text-sm leading-relaxed text-slate-600">
           GoPharma accompagne les gérants de pharmacie et les patients en Côte d'Ivoire :
-          localisation, garde, annonces et abonnements réunis dans une seule plateforme.
+          localisation, garde et annonces réunis dans une seule plateforme.
         </p>
         <p class="mt-3 inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
           Version mobile bientôt disponible
@@ -423,7 +334,6 @@ require_once __DIR__ . '/config/app.php';
         <ul class="mt-4 space-y-2.5 text-sm text-slate-600">
           <li><a href="#fonctionnalites" class="hover:text-brand-700">Fonctionnalités</a></li>
           <li><a href="#fonctionnement" class="hover:text-brand-700">Fonctionnement</a></li>
-          <li><a href="#forfaits" class="hover:text-brand-700">Forfaits</a></li>
           <li><a href="pharmacies" class="hover:text-brand-700">Pharmacies</a></li>
         </ul>
       </div>

@@ -41,7 +41,7 @@ require_once __DIR__ . '/config/app.php';
           Votre pharmacie,<br />pilotée en toute simplicité.
         </h1>
         <p class="mt-4 max-w-md text-brand-100">
-          Retrouvez votre profil, vos horaires, vos assurances acceptées et vos abonnés
+          Retrouvez votre profil, vos horaires et vos assurances acceptées
           depuis un tableau de bord unique.
         </p>
 
@@ -56,7 +56,7 @@ require_once __DIR__ . '/config/app.php';
             <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-white">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" class="h-3.5 w-3.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
             </span>
-            Annonces et newsletters publiées en quelques secondes
+            Annonces et statistiques publiées en quelques secondes
           </li>
           <li class="flex items-start gap-3">
             <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-white">
