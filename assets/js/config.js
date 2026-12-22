@@ -23,11 +23,4 @@ const CONFIG = {
       : "/api"),
   SESSION_KEY: "gopharma.pharmacie.session",
   TYPE_GERANT: "Gestionnaire de pharmacie",
-  MODE_PAIEMENT_DEFAUT: "Wave",
-  FONCTIONNALITES: {
-    NEWSLETTER: "NEWSLETTER",
-    ANNONCES: "ANNONCES",
-    STATS_BASE: "STATS_BASE",
-    STATS_AVANCEES: "STATS_AVANCEES",
-  },
 };

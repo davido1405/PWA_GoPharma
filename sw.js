@@ -13,8 +13,9 @@
    v9 : photo publiée en PUT (la route modifierpharmacie n'accepte pas POST) et
         champs latitude/longitude + bouton « position actuelle » dans le profil.
    v10 : localisation GPS également proposée à l'étape « profil de votre
-         pharmacie » de l'inscription. */
-const CACHE_NAME = 'gopharma-v10';
+         pharmacie » de l'inscription.
+   v11 : retrait des abonnements, forfaits, newsletters et notifications. */
+const CACHE_NAME = 'gopharma-v11';
 const DATA_CACHE = 'gopharma-data-v1';
 const ASSETS = [
   '/',

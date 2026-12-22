@@ -5,54 +5,15 @@
     accueil: { title: 'Accueil', subtitle: "Vue d'ensemble de votre pharmacie" },
     profil: { title: 'Profil pharmacie', subtitle: 'Informations, horaires et assurances' },
     annonces: { title: 'Annonces', subtitle: 'Publiez vos actualités' },
-    newsletter: { title: 'Newsletter', subtitle: 'Vos abonnés' },
-    statistiques: { title: 'Statistiques', subtitle: 'Annonces et newsletters' },
-    abonnement: { title: 'Abonnement', subtitle: 'Forfaits et consommation' },
-  };
-
-  /* Modules dont l'ouverture dépend du forfait (vérifié auprès de l'API :
-     /abonnements/verifier-acces). Aucune donnée n'est inventée côté front :
-     tant que le module n'est pas ouvert, l'écran affiche une explication. */
-  const ACCESS_ROUTES = {
-    annonces: CONFIG.FONCTIONNALITES.ANNONCES,
-    newsletter: CONFIG.FONCTIONNALITES.NEWSLETTER,
-    statistiques: CONFIG.FONCTIONNALITES.STATS_BASE,
-  };
-
-  /* Écran des modules non encore ouverts (voir rendreModuleIndisponible). */
-  const MODULES_FERMES = {
-    annonces: {
-      nom: 'Annonces',
-      icone: 'megaphone',
-      fonction: 'publicité des promotions, informations et urgences',
-      selecteurs: { contenu: '#annonces-contenu', verrou: '#annonces-verrouille', action: '#new-annonce' },
-    },
-    newsletter: {
-      nom: 'Newsletter',
-      icone: 'mail',
-      fonction: 'message envoyé aux patients abonnés',
-      selecteurs: { contenu: '#newsletter-contenu', verrou: '#newsletter-verrouille', action: '#new-newsletter' },
-    },
-    statistiques: {
-      nom: 'Statistiques',
-      icone: 'chart',
-      fonction: 'suivi des annonces et des abonnés',
-      selecteurs: { contenu: '#stats-contenu', verrou: '#stats-verrouille-module', action: '#periode-stats' },
-    },
+    statistiques: { title: 'Statistiques', subtitle: 'Performance de vos annonces' },
   };
 
   const state = {
     session: Session.get(),
     pharmacie: null,
     profilStatut: null, // 'ok' | 'absent' (aucune pharmacie liée) | 'erreur'
-    abonnement: null,
-    forfaits: [],
     annonces: [],
-    abonnes: [],
     assurances: [],
-    acces: {},
-    historique: [],
-    utilisation: [],
     periode: 7,
     photoSelectionnee: null,
   };
@@ -124,12 +85,6 @@
     const cible = (hash || '').replace('#/', '');
     const vue = VIEWS[cible] ? cible : 'accueil';
 
-    /* L'ouverture des modules dépendants du forfait est demandée à l'API au
-       premier affichage (aucune donnée n'est inventée si l'accès est refusé). */
-    if (ACCESS_ROUTES[vue] && state.acces[vue] === undefined) {
-      state.acces[vue] = await verifierAcces(vue, ACCESS_ROUTES[vue]);
-    }
-
     $$('[data-view]').forEach((section) => {
       section.classList.toggle('hidden', section.dataset.view !== vue);
     });
@@ -142,112 +97,12 @@
     $('#page-subtitle').textContent = VIEWS[vue].subtitle;
 
     fermerSidebar();
-    appliquerOuvertureModules();
 
     if (vue === 'annonces') renderAnnonces();
-    if (vue === 'newsletter') renderNewsletter();
-    if (vue === 'abonnement') renderForfaits();
     if (vue === 'profil') renderProfil();
     if (vue === 'statistiques') renderStatistiques();
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  async function verifierAcces(feature, codeFonctionnalite) {
-    // Le contrôle d'accès porte sur la pharmacie, pas sur l'utilisateur :
-    // code_pharmacie (PHARM…) et code_utilisateur (GERANT…) sont distincts.
-    if (!state.pharmacie && !state.profilStatut) await chargerProfil();
-    const codePharmacie = state.pharmacie && state.pharmacie.code_pharmacie;
-    if (!codePharmacie) {
-      state.acces[feature] = false;
-      return false;
-    }
-    try {
-      const reponse = await Api.post(Endpoints.verifierAcces, {
-        code_pharmacie: codePharmacie,
-        // Compatibilité : les API déployées avant le correctif attendent le
-        // code gérant (GERANT…) et ignorent `code_pharmacie`.
-        code_gerant: code(),
-        code_fonctionnalite: codeFonctionnalite,
-      });
-
-      const data = reponse && reponse.data ? reponse.data : reponse;
-      /* Réponse inexploitable (ex. `{success:false}` sans champ `acces`) :
-         on refuse par défaut plutôt que d'ouvrir un module payant. */
-      if (!data || data.acces === undefined) {
-        state.acces[feature] = false;
-        return false;
-      }
-      const acces = data.acces === true || data.acces === 1;
-
-      state.acces[feature] = acces;
-      if (data && data.restant !== undefined && data.limite) {
-        const badge = $(`[data-badge="${feature}"]`);
-        if (badge) {
-          badge.textContent = data.restant;
-          badge.classList.toggle('hidden', data.restant > 2);
-        }
-      }
-      return acces;
-    } catch (err) {
-      if (err.status === 403 || (err.payload && err.payload.upgrade_required)) {
-        state.acces[feature] = false;
-        return false;
-      }
-      state.acces[feature] = true;
-      return true;
-    }
-  }
-
-  /**
-   * Affiche (une seule fois) l'écran d'un module dont le forfait actuel
-   * n'ouvre pas encore l'accès. Aucune donnée n'est affichée : on explique
-   * simplement ce que le module apportera.
-   */
-  function rendreModuleIndisponible(conteneur, vue) {
-    if (!conteneur || conteneur.dataset.pret === '1') return;
-    const module = MODULES_FERMES[vue] || { nom: 'Module', icone: 'star', fonction: '' };
-
-    conteneur.innerHTML = `
-      <div class="card border-dashed p-10 text-center">
-        <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-          ${Icons.svg(module.icone, 'h-7 w-7')}
-        </span>
-        <h3 class="mt-5 text-lg font-semibold text-slate-900">${escapeHtml(module.nom)} : bientôt disponible</h3>
-        <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-500">
-          Ce module n'est pas encore ouvert sur votre forfait actuel : rien n'est affiché ici
-          pour le moment, aucune donnée n'est simulée.
-        </p>
-        <p class="mx-auto mt-3 max-w-md text-xs leading-relaxed text-slate-400">
-          Fonction prévue : ${escapeHtml(module.fonction)}.
-        </p>
-        <a href="#/abonnement" class="btn-ghost mt-6">Voir les forfaits</a>
-      </div>`;
-    conteneur.dataset.pret = '1';
-  }
-
-  /** Bascule chaque module entre son contenu réel et son écran d'attente. */
-  function appliquerOuvertureModules() {
-    Object.keys(MODULES_FERMES).forEach((vue) => {
-      const sels = MODULES_FERMES[vue].selecteurs;
-      const ouvert = state.acces[vue] === true;
-      const contenu = $(sels.contenu);
-      const verrou = $(sels.verrou);
-      const action = $(sels.action);
-
-      if (contenu) contenu.classList.toggle('hidden', !ouvert);
-      if (action) action.classList.toggle('hidden', !ouvert);
-      if (verrou) {
-        verrou.classList.toggle('hidden', ouvert);
-        if (!ouvert) rendreModuleIndisponible(verrou, vue);
-      }
-    });
-
-    const note = $('#accueil-modules-indisponibles');
-    if (note) {
-      const tousOuverts = Object.keys(ACCESS_ROUTES).every((vue) => state.acces[vue] === true);
-      note.classList.toggle('hidden', tousOuverts);
-    }
   }
 
   /* ------------------------------ Chargements ----------------------------- */
@@ -272,47 +127,12 @@
     }
   }
 
-  async function chargerAbonnement() {
-    // L'abonnement est rattaché à la pharmacie (code_pharmacie), pas au gérant.
-    if (!state.pharmacie && !state.profilStatut) await chargerProfil();
-    const codePharmacie = state.pharmacie && state.pharmacie.code_pharmacie;
-    if (!codePharmacie) {
-      state.abonnement = null;
-      return;
-    }
-    try {
-      const reponse = await Api.get(Endpoints.abonnementActif, { code_pharmacie: codePharmacie });
-      const data = payloadData(reponse);
-      state.abonnement = data && data.id_abonnement ? data : null;
-    } catch (err) {
-      state.abonnement = null;
-    }
-  }
-
-  async function chargerForfaits() {
-    try {
-      const reponse = await Api.get(Endpoints.forfaits);
-      state.forfaits = tableau(payloadData(reponse));
-    } catch (err) {
-      state.forfaits = [];
-    }
-  }
-
   async function chargerAnnonces() {
     try {
       const reponse = await Api.get(Endpoints.annonces, { code_gerant: code() });
       state.annonces = tableau(reponse && reponse.data);
     } catch (err) {
       state.annonces = [];
-    }
-  }
-
-  async function chargerAbonnes() {
-    try {
-      const reponse = await Api.post(Endpoints.abonnesNewsletter, { codeUtilisateur: code() });
-      state.abonnes = tableau(payloadData(reponse));
-    } catch (err) {
-      state.abonnes = [];
     }
   }
 
@@ -325,59 +145,21 @@
     }
   }
 
-  async function chargerHistorique() {
-    // L'historique porte sur la pharmacie (PHARM…), pas sur le gérant
-    // (GERANT… renvoyé par la session) : la route refuse tout autre code.
-    if (!state.pharmacie && !state.profilStatut) await chargerProfil();
-    const codePharmacie = state.pharmacie && state.pharmacie.code_pharmacie;
-    if (!codePharmacie) {
-      state.historique = [];
-      return;
-    }
-    try {
-      const reponse = await Api.get(`${Endpoints.historique}/${codePharmacie}`);
-      state.historique = tableau(payloadData(reponse));
-    } catch (err) {
-      state.historique = [];
-    }
-  }
-
-  /* Consommation du forfait : l'API n'expose pas encore de route dédiée
-     (`/abonnements/utilisation` répond 404). On n'appelle donc rien et le
-     panneau affiche son état vide au lieu de provoquer une erreur réseau. */
-  async function chargerUtilisation() {
-    state.utilisation = [];
-  }
-
   async function chargerTout() {
     await Promise.all([
       chargerProfil(),
-      chargerForfaits(),
       chargerAnnonces(),
-      chargerAbonnes(),
       chargerAssurances(),
     ]);
-    // Historique et abonnement dépendent du code pharmacie : après le profil.
-    await chargerHistorique();
-    await chargerAbonnement();
-    await chargerUtilisation();
     renderGlobal();
     renderAccueil();
     renderProfil();
     renderAssurances();
     renderAnnonces();
-    renderNewsletter();
-    renderForfaits();
     renderStatistiques();
   }
 
   /* ------------------------------- Rendus -------------------------------- */
-
-  function nomForfait() {
-    return state.abonnement && state.abonnement.nom_forfait
-      ? state.abonnement.nom_forfait
-      : 'Gratuit';
-  }
 
   function renderGlobal() {
     const s = state.session || {};
@@ -393,11 +175,6 @@
       .filter(Boolean)
       .join(' ') || 'Gérant';
     $('#user-avatar').textContent = initials(s.nomUtilisateur, s.prenomUtilisateur);
-    $('#user-plan').textContent = nomForfait();
-
-    $$('[data-plan-name]').forEach((el) => {
-      el.textContent = nomForfait();
-    });
 
     const annee = $('#year');
     if (annee) annee.textContent = new Date().getFullYear();
@@ -450,29 +227,8 @@
       invitation.classList.toggle('hidden', Boolean(p) || state.profilEnErreur === true);
     }
 
-    const ab = state.abonnement;
-    setField('plan-nom', nomForfait());
-    setField('plan-prix', ab && ab.prix !== undefined ? Format.money(ab.prix) : '0 FCFA');
-
-    if (ab && ab.date_debut && ab.date_fin) {
-      const debut = new Date(String(ab.date_debut).replace(/-/g, '/'));
-      const fin = new Date(String(ab.date_fin).replace(/-/g, '/'));
-      const total = Math.max(1, Math.round((fin - debut) / 86400000));
-      const restant = ab.jours_restants !== undefined ? ab.jours_restants : Math.max(0, Math.round((fin - Date.now()) / 86400000));
-      const pourcentage = Math.min(100, Math.max(0, Math.round((restant / total) * 100)));
-
-      setField('plan-jours', restant > 0 ? `${restant} jours restants` : 'Forfait expiré');
-      setField('plan-periode', `${Format.date(ab.date_debut)} — ${Format.date(ab.date_fin)}`);
-      $('[data-field="plan-progress"]').style.width = `${pourcentage}%`;
-    } else {
-      setField('plan-jours', 'Forfait gratuit');
-      setField('plan-periode', 'Sans engagement');
-      $('[data-field="plan-progress"]').style.width = '100%';
-    }
-
     const vues = state.annonces.reduce((total, a) => total + (Number(a.nombreVue) || 0), 0);
     setStat('annonces', state.annonces.length);
-    setStat('abonnes', state.abonnes.length);
     setStat('vues', state.annonces.length ? new Intl.NumberFormat('fr-FR').format(vues) : '—');
     setStat('assurances', state.pharmacie ? listeAssurances(state.pharmacie).length : '—');
   }
@@ -651,7 +407,6 @@
       Promotion: 'bg-accent-50 text-accent-600',
       Information: 'bg-sky-50 text-sky-600',
       Urgence: 'bg-red-50 text-red-600',
-      Newsletter: 'bg-violet-50 text-violet-600',
     };
 
     conteneur.innerHTML = state.annonces
@@ -683,131 +438,6 @@
     });
   }
 
-  function renderNewsletter() {
-    const conteneur = $('#newsletter-list');
-    setStat('abonnes', state.abonnes.length);
-
-    const actifs = state.abonnes.filter(
-      (n) => String(n.statut_abonnement || '').toLowerCase() !== 'désactivé'
-    ).length;
-    setStat('abonnes-actifs', state.abonnes.length ? actifs : '—');
-
-    const dernier = state.abonnes
-      .map((n) => n.date_abonnement)
-      .filter(Boolean)
-      .sort()
-      .pop();
-    setField('dernier-abonnement', dernier ? Format.date(dernier) : '—');
-
-    if (!state.abonnes.length) {
-      conteneur.innerHTML = `
-        <div class="card col-span-full flex flex-col items-center px-6 py-14 text-center">
-          <span class="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-            ${Icons.svg('mail', 'h-8 w-8')}
-          </span>
-          <h3 class="mt-5 text-lg font-semibold text-slate-900">Aucun abonné</h3>
-          <p class="mt-1 text-sm text-slate-500">
-            Vos patients peuvent s'abonner depuis l'application mobile.
-          </p>
-        </div>`;
-      return;
-    }
-
-    conteneur.innerHTML = state.abonnes
-      .slice(0, 60)
-      .map((n) => {
-        const actif = String(n.statut_abonnement || 'Actif').toLowerCase() !== 'désactivé';
-        return `
-          <article class="card flex items-center justify-between gap-4 p-4">
-              <div class="flex items-center gap-3">
-              <span class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-                ${Icons.svg('user', 'h-5 w-5')}
-              </span>
-              <div>
-                <p class="text-sm font-semibold text-slate-900">${escapeHtml(n.code_utilisateur || n.nom_pharmacie || 'Abonné')}</p>
-                <p class="text-xs text-slate-500">Depuis le ${Format.date(n.date_abonnement)}</p>
-              </div>
-            </div>
-            <span class="chip ${actif ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-500'}">
-              ${actif ? 'Actif' : 'Inactif'}
-            </span>
-          </article>`;
-      })
-      .join('');
-  }
-
-  function renderForfaits() {
-    const conteneur = $('#forfaits-list');
-    const actuel = nomForfait();
-
-    if (!state.forfaits.length) {
-      conteneur.innerHTML = '<p class="text-sm text-slate-500 lg:col-span-3">Aucun forfait disponible pour le moment.</p>';
-      return;
-    }
-
-    conteneur.innerHTML = state.forfaits
-      .map((f) => {
-        const recommande = f.nom_forfait === 'Standard';
-        const estActuel = f.nom_forfait === actuel;
-        const avantages = (f.fonctionnalites || [])
-          .map((fonc) => {
-            const limite = fonc.limite !== null && fonc.limite !== undefined
-              ? ` <span class="text-slate-400">(${fonc.limite}/mois)</span>`
-              : '';
-            return `<li class="flex gap-3">${Icons.svg('check', 'h-4 w-4 shrink-0 text-brand-500')}<span>${escapeHtml(fonc.nom)}${limite}</span></li>`;
-          })
-          .join('');
-
-        /* Aucun paiement en ligne n'est ouvert : le forfait en cours est
-           signalé, les autres restent consultables mais non souscriptibles. */
-        return `
-          <article class="card relative flex flex-col p-6 ${recommande ? 'border-2 border-brand-800' : ''}">
-            ${recommande ? '<span class="chip absolute -top-3 left-6 bg-brand-800 text-white">Recommandé</span>' : ''}
-            <h4 class="text-lg font-semibold text-slate-900">${escapeHtml(f.nom_forfait)}</h4>
-            <p class="mt-3 text-3xl font-extrabold text-slate-900">${Format.money(f.prix)}</p>
-            <p class="mt-1 text-sm text-slate-500">pour ${f.duree_jours} jours</p>
-            ${f.description ? `<p class="mt-3 text-sm text-slate-600">${escapeHtml(f.description)}</p>` : ''}
-            <ul class="mt-5 space-y-2.5 text-sm text-slate-600">${avantages || '<li class="text-slate-400">Aucun détail disponible</li>'}</ul>
-            <button type="button" data-souscrire="${escapeHtml(f.nom_forfait)}"
-                    class="btn ${recommande ? 'btn-primary' : 'btn-ghost'} btn-block mt-6" disabled>
-              ${estActuel ? 'Forfait en cours' : 'Bientôt disponible'}
-            </button>
-          </article>`;
-      })
-      .join('');
-
-    renderHistorique();
-  }
-
-  function renderHistorique() {
-    const conteneur = $('#historique-list');
-    if (!state.historique.length) {
-      conteneur.innerHTML = '<p class="text-sm text-slate-500">Aucun abonnement enregistré à ce jour.</p>';
-      return;
-    }
-
-    conteneur.innerHTML = state.historique
-      .map(
-        (h) => `
-        <div class="card flex flex-wrap items-center justify-between gap-4 p-4">
-          <div class="flex items-center gap-3">
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-              ${Icons.svg('star', 'h-5 w-5')}
-            </span>
-            <div>
-              <p class="text-sm font-semibold text-slate-900">${escapeHtml(h.nom_forfait)}</p>
-              <p class="text-xs text-slate-500">${Format.date(h.date_debut)} — ${Format.date(h.date_fin)}</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-4">
-            <span class="text-sm font-semibold text-slate-900">${Format.money(h.prix)}</span>
-            <span class="chip bg-brand-50 text-brand-700">${escapeHtml(h.libelle_statut || 'Actif')}</span>
-          </div>
-        </div>`
-      )
-      .join('');
-  }
-
   /* ------------------------- Statistiques --------------------------------- */
 
   function dateValide(valeur) {
@@ -823,10 +453,6 @@
     return d.getTime() >= Date.now() - state.periode * 86400000;
   }
 
-  function estAbonneActif(abonne) {
-    return String(abonne.statut_abonnement || 'Actif').toLowerCase() !== 'désactivé';
-  }
-
   function nombre(value) {
     return new Intl.NumberFormat('fr-FR').format(Number(value) || 0);
   }
@@ -839,31 +465,15 @@
     majBoutonsPeriode();
 
     const annonces = state.annonces || [];
-    const abonnes = state.abonnes || [];
     const annoncesPeriode = annonces.filter((a) => dansPeriode(a.date_publication));
-    const abonnesPeriode = abonnes.filter((n) => dansPeriode(n.date_abonnement));
     const vuesTotales = annonces.reduce((total, a) => total + (Number(a.nombreVue) || 0), 0);
-    const actifs = abonnes.filter(estAbonneActif).length;
 
     setStat('st-annonces', nombre(annoncesPeriode.length));
     setStat('st-vues', nombre(vuesTotales));
     setStat('st-vues-moy', annonces.length ? (vuesTotales / annonces.length).toFixed(1) : '0');
-    setStat('st-abonnes', nombre(abonnes.length));
-    setStat('st-abonnes-periode', nombre(abonnesPeriode.length));
-    setStat('st-actifs', abonnes.length ? nombre(actifs) : '—');
-    setStat('st-taux', abonnes.length ? Format.percent((actifs / abonnes.length) * 100) : '—');
-
-    const dernier = abonnes
-      .map((n) => n.date_abonnement)
-      .filter(Boolean)
-      .sort()
-      .pop();
-    setField('st-dernier-abonnement', dernier ? Format.date(dernier) : '—');
 
     renderClassementAnnonces();
-    renderGraphiques(annonces, abonnes, actifs);
-    renderQuotas();
-    verifierStatistiquesAvancees();
+    renderGraphiques(annonces);
   }
 
   function majBoutonsPeriode() {
@@ -907,30 +517,6 @@
       .join('');
   }
 
-  function evolutionAbonnes(abonnes) {
-    const maintenant = new Date();
-    const mois = [];
-
-    for (let i = 5; i >= 0; i -= 1) {
-      const d = new Date(maintenant.getFullYear(), maintenant.getMonth() - i, 1);
-      mois.push({
-        annee: d.getFullYear(),
-        index: d.getMonth(),
-        label: d.toLocaleDateString('fr-FR', { month: 'short' }),
-        valeur: 0,
-      });
-    }
-
-    abonnes.forEach((n) => {
-      const d = dateValide(n.date_abonnement);
-      if (!d) return;
-      const cible = mois.find((m) => m.annee === d.getFullYear() && m.index === d.getMonth());
-      if (cible) cible.valeur += 1;
-    });
-
-    return mois.map((m) => ({ label: m.label, valeur: m.valeur }));
-  }
-
   function publicationsParPeriode(annonces) {
     const parJour = new Map();
 
@@ -961,7 +547,7 @@
     return entrees;
   }
 
-  function renderGraphiques(annonces, abonnes, actifs) {
+  function renderGraphiques(annonces) {
     const top = [...annonces]
       .sort((a, b) => (Number(b.nombreVue) || 0) - (Number(a.nombreVue) || 0))
       .slice(0, 6)
@@ -971,8 +557,6 @@
       Promotion: '#F57C00',
       Information: '#1976D2',
       Urgence: '#E11D48',
-      Newsletter: '#7C3AED',
-      Annonce: '#1B8A5A',
     };
     const parType = {};
     annonces.forEach((a) => {
@@ -990,64 +574,10 @@
       centre: annonces.length,
       sousTitre: 'annonces',
     });
-    $('#chart-abonnes').innerHTML = Charts.aire(evolutionAbonnes(abonnes), { couleur: '#1B8A5A' });
-    $('#chart-statut-abonnes').innerHTML = Charts.anneau(
-      [
-        { label: 'Actifs', valeur: actifs, couleur: '#1B8A5A' },
-        { label: 'Inactifs', valeur: Math.max(0, abonnes.length - actifs), couleur: '#CBD5E1' },
-      ],
-      { centre: abonnes.length, sousTitre: 'abonnés' }
-    );
     $('#chart-publications').innerHTML = Charts.barresVerticales(
       publicationsParPeriode(annonces.filter((a) => dansPeriode(a.date_publication))),
       { couleur: '#F57C00' }
     );
-  }
-
-  function renderQuotas() {
-    const conteneur = $('#stats-quotas');
-    if (!conteneur) return;
-
-    if (!state.utilisation.length) {
-      conteneur.innerHTML =
-        '<p class="text-sm text-slate-400 sm:col-span-2 lg:col-span-4">Aucune donnée de consommation disponible pour le moment.</p>';
-      return;
-    }
-
-    conteneur.innerHTML = state.utilisation
-      .map((u, i) => {
-        const utilise = Number(u.nb_utilisations) || 0;
-        const limite = u.limite === undefined ? null : u.limite;
-        return `
-          <div class="flex items-center gap-4 rounded-xl border border-slate-100 bg-slate-50/60 p-4">
-            ${Charts.jauge(utilise, limite, { couleur: Charts.PALETTE[i % Charts.PALETTE.length] })}
-            <div class="min-w-0">
-              <p class="truncate text-sm font-semibold text-slate-900">${escapeHtml(
-                u.nom_fonctionnalite || 'Fonctionnalité'
-              )}</p>
-              <p class="text-xs text-slate-500">${
-                limite ? `${utilise} / ${limite} utilisations` : `${utilise} utilisation(s)`
-              }</p>
-            </div>
-          </div>`;
-      })
-      .join('');
-  }
-
-  async function verifierStatistiquesAvancees() {
-    if (state.acces.statsAvancees !== undefined) {
-      appliquerAccesAvances(state.acces.statsAvancees);
-      return;
-    }
-    const autorise = await verifierAcces('statsAvancees', CONFIG.FONCTIONNALITES.STATS_AVANCEES);
-    appliquerAccesAvances(autorise);
-  }
-
-  function appliquerAccesAvances(autorise) {
-    const graphiques = $('#stats-graphiques');
-    const verrou = $('#stats-verrouille');
-    if (graphiques) graphiques.classList.toggle('hidden', !autorise);
-    if (verrou) verrou.classList.toggle('hidden', autorise);
   }
 
   /* ------------------------------ Actions -------------------------------- */
@@ -1474,92 +1004,6 @@
     }
   }
 
-  function ouvrirModalNewsletter() {
-    const modal = Modal.open({
-      title: 'Envoyer une newsletter',
-      size: 'max-w-xl',
-      body: `
-        <div class="mb-5 flex items-start gap-3 rounded-xl border border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-800">
-          ${Icons.svg('info', 'h-5 w-5 shrink-0')}
-          <span>Cette newsletter sera diffusée aux <strong>${state.abonnes.length}</strong> abonné(s) de votre pharmacie.</span>
-        </div>
-        <form id="form-newsletter" class="space-y-5">
-          <div>
-            <label class="label" for="newsletter-titre">Titre</label>
-            <input id="newsletter-titre" class="input" type="text" maxlength="120" placeholder="Ex : Nouveautés du mois" />
-            <p class="mt-1.5 hidden text-xs font-medium text-red-600" data-error="titre"></p>
-          </div>
-          <div>
-            <label class="label" for="newsletter-contenu">Contenu</label>
-            <textarea id="newsletter-contenu" class="input" rows="7" maxlength="2000" placeholder="Écrivez votre message…"></textarea>
-            <p class="mt-1.5 hidden text-xs font-medium text-red-600" data-error="contenu"></p>
-          </div>
-        </form>`,
-      footer: `
-        <button type="button" data-cancel class="btn-ghost">Annuler</button>
-        <button type="button" data-send class="btn-primary">Envoyer</button>`,
-    });
-
-    $('[data-cancel]', modal).addEventListener('click', Modal.close);
-    $('[data-send]', modal).addEventListener('click', async () => {
-      const titre = $('#newsletter-titre').value.trim();
-      const contenu = $('#newsletter-contenu').value.trim();
-      const erreurTitre = $('[data-error="titre"]', modal);
-      const erreurContenu = $('[data-error="contenu"]', modal);
-
-      erreurTitre.classList.add('hidden');
-      erreurContenu.classList.add('hidden');
-
-      if (!titre) {
-        erreurTitre.textContent = 'Veuillez entrer un titre.';
-        erreurTitre.classList.remove('hidden');
-        return;
-      }
-      if (!contenu) {
-        erreurContenu.textContent = 'Veuillez entrer un contenu.';
-        erreurContenu.classList.remove('hidden');
-        return;
-      }
-
-      const bouton = $('[data-send]', modal);
-      bouton.disabled = true;
-      bouton.textContent = 'Envoi en cours…';
-
-      try {
-        let reponse;
-        try {
-          // Route dédiée : enregistre l'envoi dans `envoi_newsletter` (statistiques).
-          reponse = await Api.post(Endpoints.envoyerNewsletter, {
-            code_pharmacie: state.pharmacie ? state.pharmacie.code_pharmacie : code(),
-            code_gerant: code(),
-            titre,
-            contenu,
-          });
-        } catch (errRoute) {
-          // Fallback : l'API ne expose pas encore la route dédiée.
-          if (errRoute.status !== 404 && errRoute.status !== 405) throw errRoute;
-          reponse = await Api.post(Endpoints.envoyerAnnonce, {
-            titre,
-            contenu,
-            code_gerant: code(),
-            type_annonce: 'Newsletter',
-          });
-        }
-
-        if (reponse && reponse.success === false) {
-          throw new ApiError(reponse.message || 'Envoi impossible', 400);
-        }
-
-        Modal.close();
-        Toast.success(`Newsletter envoyée à ${state.abonnes.length} abonné(s).`);
-      } catch (err) {
-        bouton.disabled = false;
-        bouton.textContent = 'Envoyer';
-        Toast.error(err.message || "L'envoi a échoué.");
-      }
-    });
-  }
-
   /* ------------------------------ Interface ------------------------------ */
 
   function ouvrirSidebar() {
@@ -1611,7 +1055,6 @@
     $('#assurances-list').addEventListener('change', majCompteurAssurances);
     $('#save-profil').addEventListener('click', enregistrerProfil);
     $('#new-annonce').addEventListener('click', ouvrirModalAnnonce);
-    $('#new-newsletter').addEventListener('click', ouvrirModalNewsletter);
 
     $$('[data-periode]').forEach((btn) => {
       btn.addEventListener('click', () => {
