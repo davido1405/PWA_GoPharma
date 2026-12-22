@@ -232,6 +232,26 @@ const Session = (() => {
       // localStorage hérité) pour couvrir la période de transition.
       sessionStorage.removeItem(CONFIG.SESSION_KEY);
       localStorage.removeItem(CONFIG.SESSION_KEY);
+      // Purge des réponses API mises en cache par le service worker
+      // (gopharma-data-v1) : aucune donnée de session ne doit subsister.
+      try {
+        if (typeof caches !== 'undefined' && caches && typeof caches.delete === 'function') {
+          caches.delete('gopharma-data-v1').catch(function () {});
+        }
+      } catch (err) {
+        /* Cache Storage indisponible (tests, navigateur ancien). */
+      }
+      try {
+        if (
+          typeof navigator !== 'undefined' &&
+          navigator.serviceWorker &&
+          navigator.serviceWorker.controller
+        ) {
+          navigator.serviceWorker.controller.postMessage({ type: 'PURGE_DATA_CACHE' });
+        }
+      } catch (err) {
+        /* Service worker indisponible. */
+      }
     },
     require() {
       const s = read();

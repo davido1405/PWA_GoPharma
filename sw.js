@@ -19,8 +19,9 @@
    v13 : localisation automatique de la pharmacie et validation des
          coordonnées (Côte d'Ivoire, lat/lon non inversées).
    v14 : CSP stricte (configuration via meta, Leaflet auto-hébergé) et
-         révocation du refresh token à la déconnexion. */
-const CACHE_NAME = 'gopharma-v14';
+         révocation du refresh token à la déconnexion.
+   v15 : purge du cache des réponses API à la déconnexion. */
+const CACHE_NAME = 'gopharma-v15';
 const DATA_CACHE = 'gopharma-data-v1';
 const ASSETS = [
   '/',
@@ -71,6 +72,12 @@ self.addEventListener('activate', function (event) {
       );
     }).then(function () { return self.clients.claim(); })
   );
+});
+
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.type === 'PURGE_DATA_CACHE') {
+    event.waitUntil(caches.delete(DATA_CACHE));
+  }
 });
 
 self.addEventListener('fetch', function (event) {
