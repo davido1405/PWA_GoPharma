@@ -10,12 +10,6 @@ const ASSURANCES = [
   { id_assurance: 5, nom_assurance: 'SAAR' },
 ];
 
-const FORFAITS = [
-  { id_forfait: 1, nom_forfait: 'Gratuit', prix: 0, duree_jours: 365, fonctionnalites: [{ nom: 'Profil de base' }] },
-  { id_forfait: 2, nom_forfait: 'Standard', prix: 15000, duree_jours: 30, fonctionnalites: [{ nom: 'Annonces', limite: 5 }] },
-  { id_forfait: 3, nom_forfait: 'Premium', prix: 30000, duree_jours: 30, fonctionnalites: [{ nom: 'Statistiques avancées' }] },
-];
-
 /* La pharmacie n'existe pas au départ : elle naît pendant le test. */
 let pharmacieCreee = null;
 const appels = [];
@@ -70,15 +64,7 @@ function router(url, init = {}) {
   }
 
   if (cible.includes('/assurance')) return reponse(ASSURANCES);
-  if (cible.includes('/abonnements/forfaits')) return reponse(FORFAITS);
-  if (cible.includes('/abonnements/actif')) return reponse(null);
-  if (cible.includes('/abonnements/historique')) return reponse([]);
-  if (cible.includes('/abonnements/utilisation')) return reponse([]);
-  if (cible.includes('/abonnements/verifier-acces')) {
-    return reponse({ acces: true, limite: null, utilise: 0, restant: null });
-  }
   if (cible.includes('/annonces/pharmacie')) return reponse([]);
-  if (cible.includes('abonnement')) return reponse([]);
 
   return reponseErreur('route inconnue : ' + cible);
 }

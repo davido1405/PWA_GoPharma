@@ -5,11 +5,8 @@
  *     php scripts/maj-base.php
  *
  * Opération idempotente : on ne crée que ce qui manque.
- *  - table      `envoi_newsletter`  (suivi des envois newsletter)
  *  - vue        `vue_statistiques_pharmacie`
- *  - index      idx_annonce_date, idx_historique_vue_*, idx_newsletter_date,
- *               idx_vues_pharmacie_date, idx_envoi_pharmacie_date
- *  - contrainte envoi_newsletter_ibfk_1
+ *  - index      idx_annonce_date, idx_historique_vue_*, idx_vues_pharmacie_date
  */
 
 declare(strict_types=1);
@@ -36,15 +33,6 @@ function index_existe(PDO $pdo, string $table, string $index): bool
         'SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = ? AND table_name = ? AND index_name = ?'
     );
     $stmt->execute([BDD_NOM, $table, $index]);
-    return (bool) $stmt->fetchColumn();
-}
-
-function contrainte_existe(PDO $pdo, string $table, string $contrainte): bool
-{
-    $stmt = $pdo->prepare(
-        'SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = ? AND table_name = ? AND constraint_name = ?'
-    );
-    $stmt->execute([BDD_NOM, $table, $contrainte]);
     return (bool) $stmt->fetchColumn();
 }
 
@@ -84,37 +72,12 @@ try {
         throw new RuntimeException('Lecture du dump impossible.');
     }
 
-    /* 1. Table envoi_newsletter ---------------------------------------- */
-    if (!table_existe($pdo, 'envoi_newsletter')) {
-        $creation = extraction($sql, 'CREATE TABLE IF NOT EXISTS `envoi_newsletter`');
-        if ($creation) {
-            $pdo->exec('DROP TABLE IF EXISTS `envoi_newsletter`');
-            $pdo->exec($creation);
-            $messages[] = 'Table envoi_newsletter créée.';
-        } else {
-            throw new RuntimeException('Bloc CREATE envoi_newsletter introuvable dans le dump.');
-        }
-    } else {
-        $messages[] = 'Table envoi_newsletter : déjà présente.';
-    }
-
-    $nbEnvoyes = (int) $pdo->query('SELECT COUNT(*) FROM envoi_newsletter')->fetchColumn();
-    if ($nbEnvoyes === 0) {
-        $insertion = extraction($sql, 'INSERT INTO `envoi_newsletter`');
-        if ($insertion) {
-            $pdo->exec($insertion);
-            $messages[] = 'Exemples d\'envois insérés.';
-        }
-    }
-
-    /* 2. Index manquants ------------------------------------------------ */
+    /* 1. Index manquants ----------------------------------------------- */
     $index = [
         ['annonce', 'idx_annonce_date', '`date_publication`'],
         ['historique_vue', 'idx_historique_vue_date', '`date_vue`'],
         ['historique_vue', 'idx_historique_vue_annonce', '`id_annonce`,`date_vue`'],
-        ['newsletter', 'idx_newsletter_date', '`date_abonnement`'],
         ['vues_pharmacie', 'idx_vues_pharmacie_date', '`code_pharmacie`,`date_vue`'],
-        ['envoi_newsletter', 'idx_envoi_pharmacie_date', '`code_pharmacie`,`date_envoi`'],
     ];
 
     foreach ($index as [$table, $nom, $colonnes]) {
@@ -130,27 +93,13 @@ try {
         $messages[] = "Index $nom ajouté sur $table.";
     }
 
-    /* 3. Vue de statistiques ------------------------------------------- */
+    /* 2. Vue de statistiques ------------------------------------------- */
     $vue = extraction($sql, 'CREATE OR REPLACE VIEW `vue_statistiques_pharmacie` AS');
     if (!$vue) {
         throw new RuntimeException('Définition de vue_statistiques_pharmacie introuvable.');
     }
     $pdo->exec($vue);
     $messages[] = 'Vue vue_statistiques_pharmacie (re)créée.';
-
-    /* 4. Contrainte étrangère ------------------------------------------ */
-    if (table_existe($pdo, 'envoi_newsletter') && !contrainte_existe($pdo, 'envoi_newsletter', 'envoi_newsletter_ibfk_1')) {
-        try {
-            $pdo->exec('ALTER TABLE envoi_newsletter ADD CONSTRAINT `envoi_newsletter_ibfk_1`
-                        FOREIGN KEY (`code_pharmacie`) REFERENCES `pharmacie` (`code_pharmacie`)
-                        ON DELETE CASCADE ON UPDATE CASCADE');
-            $messages[] = 'Contrainte envoi_newsletter_ibfk_1 ajoutée.';
-        } catch (PDOException $e) {
-            $messages[] = 'Contrainte non ajoutée : ' . $e->getMessage();
-        }
-    } else {
-        $messages[] = 'Contrainte envoi_newsletter_ibfk_1 : déjà présente.';
-    }
 
     /* Bilan ------------------------------------------------------------- */
     $nbTables = (int) $pdo->query(

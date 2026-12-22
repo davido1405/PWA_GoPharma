@@ -613,19 +613,6 @@ async function matriceControleAcces() {
   );
 
   await testRoute(
-    `PUT envoyerFCMT — sans jeton`,
-    put, API_NODE_URL + `/api/utilisateur/envoyerFCMT`,
-    { fcm_token: `fake_fcm_token`, code_utilisateur: gerantA.code_utilisateur }, {},
-    true
-  );
-  await testRoute(
-    `PUT envoyerFCMT — jeton B sur A`,
-    put, API_NODE_URL + `/api/utilisateur/envoyerFCMT`,
-    { fcm_token: `fake_fcm_token`, code_utilisateur: gerantA.code_utilisateur }, tokB,
-    true
-  );
-
-  await testRoute(
     `PUT enovyerLocalisation — sans jeton`,
     put, API_NODE_URL + `/api/utilisateur/enovyerLocalisation`,
     { code_utilisateur: gerantA.code_utilisateur, latitude: 5.3, longitude: -4.0 }, {},
@@ -659,54 +646,6 @@ async function matriceControleAcces() {
   );
 
   await testRoute(
-    `POST newsLetters/sabonner — sans jeton`,
-    post, API_NODE_URL + `/api/newsLetters/sabonner`,
-    { codePharmacie: codePharmacieA, codeUtilisateur: gerantA.code_utilisateur }, {},
-    true
-  );
-  await testRoute(
-    `POST newsLetters/sabonner — jeton B sur A`,
-    post, API_NODE_URL + `/api/newsLetters/sabonner`,
-    { codePharmacie: codePharmacieA, codeUtilisateur: gerantA.code_utilisateur }, tokB,
-    true
-  );
-  await testRoute(
-    `POST newsLetters/abonnement — sans jeton`,
-    post, API_NODE_URL + `/api/newsLetters/abonnement`,
-    { codeUtilisateur: gerantA.code_utilisateur }, {},
-    true
-  );
-  await testRoute(
-    `DELETE newsLetters/supprimerabonnement — sans jeton`,
-    del, API_NODE_URL + `/api/newsLetters/supprimerabonnement`,
-    { codePharmacie: codePharmacieA, codeUtilisateur: gerantA.code_utilisateur }, {},
-    true
-  );
-
-  await testRoute(
-    `POST abonnements/souscrire — sans jeton`,
-    post, API_NODE_URL + `/api/abonnements/souscrire`,
-    { code_gerant: gerantA.code_utilisateur, nom_forfait: `Standard`, mode_paiement: `test` }, {},
-    true
-  );
-  await testRoute(
-    `GET abonnements/actif — sans jeton`,
-    get, API_NODE_URL + `/api/abonnements/actif?code_pharmacie=` + encodeURIComponent(codePharmacieA), null, {},
-    true
-  );
-  await testRoute(
-    `GET abonnements/historique — sans jeton`,
-    get, API_NODE_URL + `/api/abonnements/historique/` + encodeURIComponent(codePharmacieA), null, {},
-    true
-  );
-
-  await testRoute(
-    `GET pharmacie/statistiques/avancees — sans jeton`,
-    get, API_NODE_URL + `/api/pharmacie/statistiques/avancees/` + encodeURIComponent(codePharmacieA), null, {},
-    true
-  );
-
-  await testRoute(
     `POST assurance/ajouterassurance — sans jeton`,
     post, API_NODE_URL + `/api/assurance/ajouterassurance`,
     { nom_assurance: `Assurance Test` }, {},
@@ -734,24 +673,6 @@ async function matriceControleAcces() {
   await testRoute(
     `GET annonces/pharmacie — sans jeton`,
     get, API_NODE_URL + `/api/annonces/pharmacie?code_gerant=` + encodeURIComponent(gerantA.code_utilisateur), null, {},
-    true
-  );
-
-  await testRoute(
-    `GET notifications — sans jeton`,
-    get, API_NODE_URL + `/api/notifications?code_utilisateur=` + encodeURIComponent(gerantA.code_utilisateur), null, {},
-    true
-  );
-  await testRoute(
-    `PUT notifications/lireNotifications — sans jeton`,
-    put, API_NODE_URL + `/api/notifications/lireNotifications`,
-    { code_utilisateur: gerantA.code_utilisateur, id_annonce: 1 }, {},
-    true
-  );
-  await testRoute(
-    `DELETE notifications/supprimerNotification — sans jeton`,
-    del, API_NODE_URL + `/api/notifications/supprimerNotification`,
-    { code_utilisateur: gerantA.code_utilisateur, id_annonce: 1 }, {},
     true
   );
 
@@ -1065,7 +986,6 @@ async function testRoutesPubliques() {
     { methode: `GET`, url: `/api/pharmacie/rechercher` },
     { methode: `GET`, url: `/api/pharmacie` },
     { methode: `GET`, url: `/api/assurance` },
-    { methode: `GET`, url: `/api/abonnements/forfaits` },
     { methode: `GET`, url: `/api/annonces/toutes` },
   ];
 
