@@ -32,7 +32,16 @@ RewriteRule ^(.+)\.php$ $1.php [L]
 RewriteRule ^([^/]+)/?$ $1.php [L]
 
 <IfModule mod_headers.c>
-  Header set X-Content-Type-Options "nosniff"
+  # En-têtes de sécurité. setifempty évite de dupliquer ceux déjà émis par
+  # config/app.php sur les pages PHP (le service worker et les statiques
+  # bénéficient aussi de ces valeurs de repli).
+  Header setifempty X-Content-Type-Options "nosniff"
+  Header setifempty X-Frame-Options "DENY"
+  Header setifempty Referrer-Policy "strict-origin-when-cross-origin"
+  Header setifempty Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
+  Header setifempty Cross-Origin-Opener-Policy "same-origin"
+  Header setifempty Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://res.cloudinary.com; connect-src 'self' http://localhost:4000 https://apiassureappci-production-7708.up.railway.app; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  Header setifempty Strict-Transport-Security "max-age=31536000; includeSubDomains"
   # Le service worker doit être revalidé : sinon le navigateur peut garder
   # l'ancienne version en cache HTTP et ne jamais détecter la mise à jour.
   <FilesMatch "^sw\.js$">

@@ -17,6 +17,7 @@ require_once __DIR__ . '/config/app.php';
   <link rel="icon" type="image/png" href="assets/img/logo-icone.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#1B8A5A" />
+  <meta name="gopharma-config" content="<?= config_frontend() ?>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -303,9 +304,6 @@ require_once __DIR__ . '/config/app.php';
     </main>
   </div>
 
-  <script>
-    window.GOPHARMA_CONFIG = { env: '<?= APP_ENV ?>', apiBase: '<?= api_base() ?>', debug: <?= APP_DEBUG ? 'true' : 'false' ?> };
-  </script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/api.js"></script>

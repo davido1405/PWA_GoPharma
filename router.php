@@ -11,6 +11,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config/app.php';
+envoyer_entetes_securite();
 
 /* Le serveur intégré est mono-requête : on ferme chaque connexion pour ne pas
    saturer les connexions simultanées du navigateur. */
@@ -46,13 +47,13 @@ function chemin_interdit(string $chemin): bool
         if (str_starts_with($segment, '.')) {
             return true;
         }
-        // Comparaison insensible à la casse (Windows).
-        if (in_array(strtolower($segment), ['scripts', 'tests', 'config', 'node_modules', 'vendor'], true)) {
-            return true;
-        }
     }
 
     $premier = strtolower($segments[0] ?? '');
+    // Dossiers internes à la racine uniquement (/assets/vendor reste public).
+    if (in_array($premier, ['scripts', 'tests', 'config', 'node_modules', 'vendor'], true)) {
+        return true;
+    }
     $fichiersInterdits = [
         'router.php',
         'dockerfile',

@@ -17,8 +17,10 @@
    v11 : retrait des abonnements, forfaits, newsletters et notifications.
    v12 : retrait des annonces et des statistiques.
    v13 : localisation automatique de la pharmacie et validation des
-         coordonnées (Côte d'Ivoire, lat/lon non inversées). */
-const CACHE_NAME = 'gopharma-v13';
+         coordonnées (Côte d'Ivoire, lat/lon non inversées).
+   v14 : CSP stricte (configuration via meta, Leaflet auto-hébergé) et
+         révocation du refresh token à la déconnexion. */
+const CACHE_NAME = 'gopharma-v14';
 const DATA_CACHE = 'gopharma-data-v1';
 const ASSETS = [
   '/',
@@ -42,6 +44,13 @@ const ASSETS = [
   '/assets/js/connexion.js',
   '/assets/js/inscription.js',
   '/assets/js/dashboard.js',
+  '/assets/vendor/leaflet/leaflet.css',
+  '/assets/vendor/leaflet/leaflet.js',
+  '/assets/vendor/leaflet/images/marker-icon.png',
+  '/assets/vendor/leaflet/images/marker-icon-2x.png',
+  '/assets/vendor/leaflet/images/marker-shadow.png',
+  '/assets/vendor/leaflet/images/layers.png',
+  '/assets/vendor/leaflet/images/layers-2x.png',
 ];
 
 self.addEventListener('install', function (event) {

@@ -12,9 +12,10 @@ require_once __DIR__ . '/config/app.php';
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/app.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#1B8A5A" />
+  <meta name="gopharma-config" content="<?= config_frontend() ?>" />
 </head>
 <body class="min-h-screen bg-slate-50">
   <header class="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -42,9 +43,8 @@ require_once __DIR__ . '/config/app.php';
     <div id="carte-conteneur" class="card overflow-hidden" style="height: 70vh; min-height: 400px;"></div>
     <p class="mt-2 inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">Version mobile bientôt disponible</p>
   </main>
-  <script>window.GOPHARMA_CONFIG = { env: '<?= APP_ENV ?>', apiBase: '<?= api_base() ?>', debug: <?= APP_DEBUG ? 'true' : 'false' ?> };</script>
   <script src="assets/js/config.js"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="assets/vendor/leaflet/leaflet.js"></script>
   <script src="assets/js/carte.js"></script>
   <script src="assets/js/pwa.js"></script>
   <script src="assets/js/share.js"></script>

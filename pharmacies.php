@@ -14,6 +14,7 @@ require_once __DIR__ . '/config/app.php';
   <link rel="stylesheet" href="assets/css/app.css" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#1B8A5A" />
+  <meta name="gopharma-config" content="<?= config_frontend() ?>" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="apple-touch-icon" href="assets/img/icon-192.png" />
 </head>
@@ -83,9 +84,6 @@ require_once __DIR__ . '/config/app.php';
     </div>
   </main>
 
-  <script>
-    window.GOPHARMA_CONFIG = { env: '<?= APP_ENV ?>', apiBase: '<?= api_base() ?>', debug: <?= APP_DEBUG ? 'true' : 'false' ?> };
-  </script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/pharmacies.js"></script>
   <script src="assets/js/pwa.js"></script>
