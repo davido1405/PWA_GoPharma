@@ -142,44 +142,7 @@ try {
         'est_de_garde'   => $avant === 1,
     ]);
 
-    /* 5. Annonces : création puis suppression -------------------------- */
-    $r = requete('GET', '/api/annonces/pharmacie', null, ['code_gerant' => $codeGerant]);
-    $annonces = $r['json']['data'] ?? [];
-    verifier('GET /annonces/pharmacie : tableau', is_array($annonces), json_encode($r['json']));
-    verifier('Les annonces exposent nombreVue', empty($annonces) || isset($annonces[0]['nombreVue']),
-        json_encode($annonces[0] ?? null));
-
-    $r = requete('POST', '/api/annonces/envoyer', [
-        'titre'       => 'Annonce de test API',
-        'contenu'     => 'Contenu de test créé par api-smoke.php.',
-        'code_gerant' => $codeGerant,
-        'type_annonce' => 'Information',
-    ]);
-    $annonce = $r['json']['data'] ?? null;
-    $idAnnonce = (int) ($annonce['id_annonce'] ?? 0);
-    verifier('Publication d\'une annonce', $r['statut'] === 200 && $idAnnonce > 0, json_encode($r['json']));
-    if ($idAnnonce > 0) {
-        nettoyer(function () use ($idAnnonce) {
-            requete('DELETE', '/api/annonces', null, ['id_annonce' => $idAnnonce]);
-        });
-    }
-
-    if ($idAnnonce > 0) {
-        $r = requete('GET', '/api/annonces/pharmacie', null, ['code_gerant' => $codeGerant]);
-        $trouve = false;
-        foreach (($r['json']['data'] ?? []) as $a) {
-            if ((int) $a['id_annonce'] === $idAnnonce) $trouve = true;
-        }
-        verifier('L\'annonce publiée apparaît dans la liste', $trouve);
-
-        $r = requete('DELETE', '/api/annonces', null, ['id_annonce' => $idAnnonce]);
-        verifier('Suppression de l\'annonce', $r['statut'] === 200 && ($r['json']['success'] ?? false),
-            json_encode($r['json']));
-        // déjà nettoyée
-        $nettoyages = [];
-    }
-
-    /* 6. Inscription complète puis nettoyage -------------------------- */
+    /* 5. Inscription complète puis nettoyage -------------------------- */
     $numeroTest = '+2250700000991';
     $codeTest = null;
 
@@ -253,7 +216,6 @@ try {
                 );
                 foreach ([
                     'pharmacie_assurance', 'horaires_ouverture',
-                    'annonce', 'vues_pharmacie',
                 ] as $table) {
                     $pdo->exec("DELETE FROM `$table` WHERE code_pharmacie = " . $pdo->quote($codePharmacieTest));
                 }

@@ -4,17 +4,13 @@
   const VIEWS = {
     accueil: { title: 'Accueil', subtitle: "Vue d'ensemble de votre pharmacie" },
     profil: { title: 'Profil pharmacie', subtitle: 'Informations, horaires et assurances' },
-    annonces: { title: 'Annonces', subtitle: 'Publiez vos actualités' },
-    statistiques: { title: 'Statistiques', subtitle: 'Performance de vos annonces' },
   };
 
   const state = {
     session: Session.get(),
     pharmacie: null,
     profilStatut: null, // 'ok' | 'absent' (aucune pharmacie liée) | 'erreur'
-    annonces: [],
     assurances: [],
-    periode: 7,
     photoSelectionnee: null,
   };
 
@@ -98,9 +94,7 @@
 
     fermerSidebar();
 
-    if (vue === 'annonces') renderAnnonces();
     if (vue === 'profil') renderProfil();
-    if (vue === 'statistiques') renderStatistiques();
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -127,15 +121,6 @@
     }
   }
 
-  async function chargerAnnonces() {
-    try {
-      const reponse = await Api.get(Endpoints.annonces, { code_gerant: code() });
-      state.annonces = tableau(reponse && reponse.data);
-    } catch (err) {
-      state.annonces = [];
-    }
-  }
-
   async function chargerAssurances() {
     try {
       const reponse = await Api.get(Endpoints.assurances);
@@ -148,15 +133,12 @@
   async function chargerTout() {
     await Promise.all([
       chargerProfil(),
-      chargerAnnonces(),
       chargerAssurances(),
     ]);
     renderGlobal();
     renderAccueil();
     renderProfil();
     renderAssurances();
-    renderAnnonces();
-    renderStatistiques();
   }
 
   /* ------------------------------- Rendus -------------------------------- */
@@ -227,9 +209,6 @@
       invitation.classList.toggle('hidden', Boolean(p) || state.profilEnErreur === true);
     }
 
-    const vues = state.annonces.reduce((total, a) => total + (Number(a.nombreVue) || 0), 0);
-    setStat('annonces', state.annonces.length);
-    setStat('vues', state.annonces.length ? new Intl.NumberFormat('fr-FR').format(vues) : '—');
     setStat('assurances', state.pharmacie ? listeAssurances(state.pharmacie).length : '—');
   }
 
@@ -381,203 +360,6 @@
   function majCompteurAssurances() {
     const total = $$('#assurances-list input[name="assurance"]:checked').length;
     setField('assurances-count', `${total} assurance(s) sélectionnée(s)`);
-  }
-
-  function renderAnnonces() {
-    const conteneur = $('#annonces-list');
-    setStat('annonces', state.annonces.length);
-
-    if (!state.annonces.length) {
-      conteneur.innerHTML = `
-        <div class="card col-span-full flex flex-col items-center px-6 py-14 text-center">
-          <span class="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-            ${Icons.svg('megaphone', 'h-8 w-8')}
-          </span>
-          <h3 class="mt-5 text-lg font-semibold text-slate-900">Aucune annonce</h3>
-          <p class="mt-1 text-sm text-slate-500">Créez votre première annonce pour informer vos patients.</p>
-          <button type="button" data-open-annonce class="btn-primary mt-6">
-            ${Icons.svg('plus', 'h-4 w-4')} Créer une annonce
-          </button>
-        </div>`;
-      $('[data-open-annonce]', conteneur).addEventListener('click', ouvrirModalAnnonce);
-      return;
-    }
-
-    const tones = {
-      Promotion: 'bg-accent-50 text-accent-600',
-      Information: 'bg-sky-50 text-sky-600',
-      Urgence: 'bg-red-50 text-red-600',
-    };
-
-    conteneur.innerHTML = state.annonces
-      .map((a) => {
-        const type = a.libelle_type_annonce || 'Information';
-        const ton = tones[type] || 'bg-slate-100 text-slate-600';
-        return `
-          <article class="card flex flex-col p-5">
-            <div class="flex items-start justify-between gap-3">
-              <span class="chip ${ton}">${escapeHtml(type)}</span>
-              <button type="button" data-supprimer="${a.id_annonce}"
-                      class="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
-                      aria-label="Supprimer l'annonce">
-                ${Icons.svg('trash', 'h-5 w-5')}
-              </button>
-            </div>
-            <h3 class="mt-3 text-base font-semibold text-slate-900">${escapeHtml(a.titre)}</h3>
-            <p class="mt-1.5 line-clamp-3 text-sm leading-relaxed text-slate-600">${escapeHtml(a.contenu)}</p>
-            <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500">
-              <span class="inline-flex items-center gap-1.5">${Icons.svg('calendar', 'h-4 w-4')} ${Format.date(a.date_publication)}</span>
-              <span class="inline-flex items-center gap-1.5">${Icons.svg('eye', 'h-4 w-4')} ${Number(a.nombreVue) || 0} vues</span>
-            </div>
-          </article>`;
-      })
-      .join('');
-
-    $$('[data-supprimer]', conteneur).forEach((btn) => {
-      btn.addEventListener('click', () => supprimerAnnonce(btn.dataset.supprimer));
-    });
-  }
-
-  /* ------------------------- Statistiques --------------------------------- */
-
-  function dateValide(valeur) {
-    if (!valeur) return null;
-    const d = new Date(String(valeur).replace(/-/g, '/'));
-    return Number.isNaN(d.getTime()) ? null : d;
-  }
-
-  function dansPeriode(valeur) {
-    if (!state.periode) return true;
-    const d = dateValide(valeur);
-    if (!d) return false;
-    return d.getTime() >= Date.now() - state.periode * 86400000;
-  }
-
-  function nombre(value) {
-    return new Intl.NumberFormat('fr-FR').format(Number(value) || 0);
-  }
-
-  function renderStatistiques() {
-    const libelle = state.periode
-      ? `Période analysée : ${state.periode} derniers jours`
-      : 'Période analysée : tout l\'historique';
-    setField('st-periode-libelle', libelle);
-    majBoutonsPeriode();
-
-    const annonces = state.annonces || [];
-    const annoncesPeriode = annonces.filter((a) => dansPeriode(a.date_publication));
-    const vuesTotales = annonces.reduce((total, a) => total + (Number(a.nombreVue) || 0), 0);
-
-    setStat('st-annonces', nombre(annoncesPeriode.length));
-    setStat('st-vues', nombre(vuesTotales));
-    setStat('st-vues-moy', annonces.length ? (vuesTotales / annonces.length).toFixed(1) : '0');
-
-    renderClassementAnnonces();
-    renderGraphiques(annonces);
-  }
-
-  function majBoutonsPeriode() {
-    $$('[data-periode]').forEach((btn) => {
-      const active = Number(btn.dataset.periode) === state.periode;
-      btn.classList.toggle('bg-white', active);
-      btn.classList.toggle('text-brand-800', active);
-      btn.classList.toggle('shadow-sm', active);
-      btn.classList.toggle('text-slate-500', !active);
-    });
-  }
-
-  function renderClassementAnnonces() {
-    const conteneur = $('#stats-classement');
-    if (!conteneur) return;
-
-    const meilleures = [...state.annonces]
-      .sort((a, b) => (Number(b.nombreVue) || 0) - (Number(a.nombreVue) || 0))
-      .slice(0, 6);
-
-    if (!meilleures.length) {
-      conteneur.innerHTML =
-        '<tr><td colspan="4" class="px-6 py-8 text-center text-sm text-slate-400">Aucune annonce publiée</td></tr>';
-      return;
-    }
-
-    conteneur.innerHTML = meilleures
-      .map(
-        (a) => `
-        <tr class="transition hover:bg-slate-50/70">
-          <td class="max-w-xs px-6 py-3.5">
-            <p class="truncate font-medium text-slate-900">${escapeHtml(a.titre)}</p>
-          </td>
-          <td class="px-4 py-3.5">
-            <span class="chip bg-slate-100 text-slate-600">${escapeHtml(a.libelle_type_annonce || 'Information')}</span>
-          </td>
-          <td class="whitespace-nowrap px-4 py-3.5 text-slate-500">${Format.date(a.date_publication)}</td>
-          <td class="px-6 py-3.5 text-right font-semibold text-slate-900">${nombre(a.nombreVue)}</td>
-        </tr>`
-      )
-      .join('');
-  }
-
-  function publicationsParPeriode(annonces) {
-    const parJour = new Map();
-
-    [...annonces]
-      .sort((a, b) => {
-        const ga = dateValide(a.date_publication);
-        const gb = dateValide(b.date_publication);
-        return (ga ? ga.getTime() : 0) - (gb ? gb.getTime() : 0);
-      })
-      .forEach((a) => {
-        const d = dateValide(a.date_publication);
-        if (!d) return;
-        const cle = d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
-        parJour.set(cle, (parJour.get(cle) || 0) + 1);
-      });
-
-    let entrees = [...parJour.entries()].map(([label, valeur]) => ({ label, valeur }));
-
-    if (entrees.length > 31) {
-      const parMois = new Map();
-      entrees.forEach((e) => {
-        const cle = e.label.split(' ')[1] || e.label;
-        parMois.set(cle, (parMois.get(cle) || 0) + e.valeur);
-      });
-      entrees = [...parMois.entries()].map(([label, valeur]) => ({ label, valeur }));
-    }
-
-    return entrees;
-  }
-
-  function renderGraphiques(annonces) {
-    const top = [...annonces]
-      .sort((a, b) => (Number(b.nombreVue) || 0) - (Number(a.nombreVue) || 0))
-      .slice(0, 6)
-      .map((a) => ({ label: a.titre, valeur: Number(a.nombreVue) || 0 }));
-
-    const couleursTypes = {
-      Promotion: '#F57C00',
-      Information: '#1976D2',
-      Urgence: '#E11D48',
-    };
-    const parType = {};
-    annonces.forEach((a) => {
-      const type = a.libelle_type_annonce || 'Information';
-      parType[type] = (parType[type] || 0) + 1;
-    });
-    const parts = Object.entries(parType).map(([label, valeur], i) => ({
-      label,
-      valeur,
-      couleur: couleursTypes[label] || Charts.PALETTE[i % Charts.PALETTE.length],
-    }));
-
-    $('#chart-vues-annonces').innerHTML = Charts.barresHorizontales(top, { couleur: '#1B8A5A' });
-    $('#chart-types').innerHTML = Charts.anneau(parts, {
-      centre: annonces.length,
-      sousTitre: 'annonces',
-    });
-    $('#chart-publications').innerHTML = Charts.barresVerticales(
-      publicationsParPeriode(annonces.filter((a) => dansPeriode(a.date_publication))),
-      { couleur: '#F57C00' }
-    );
   }
 
   /* ------------------------------ Actions -------------------------------- */
@@ -887,123 +669,6 @@
     }
   }
 
-  function ouvrirModalAnnonce() {
-    const modal = Modal.open({
-      title: 'Nouvelle annonce',
-      size: 'max-w-xl',
-      body: `
-        <form id="form-annonce" class="space-y-5">
-          <div>
-            <span class="label">Type d'annonce</span>
-            <div class="flex flex-wrap gap-2" id="type-annonce">
-              ${['Information', 'Promotion', 'Urgence']
-                .map(
-                  (type, index) => `
-                  <button type="button" data-type="${type}"
-                          class="chip border ${index === 0 ? 'border-brand-800 bg-brand-800 text-white' : 'border-slate-200 bg-white text-slate-600'}">
-                    ${type}
-                  </button>`
-                )
-                .join('')}
-            </div>
-          </div>
-          <div>
-            <label class="label" for="annonce-titre">Titre</label>
-            <input id="annonce-titre" class="input" type="text" maxlength="120" placeholder="Ex : Promotion sur les vitamines" />
-            <p class="mt-1.5 hidden text-xs font-medium text-red-600" data-error="titre"></p>
-          </div>
-          <div>
-            <label class="label" for="annonce-contenu">Description</label>
-            <textarea id="annonce-contenu" class="input" rows="5" maxlength="800" placeholder="Décrivez votre annonce…"></textarea>
-            <p class="mt-1.5 hidden text-xs font-medium text-red-600" data-error="contenu"></p>
-          </div>
-        </form>`,
-      footer: `
-        <button type="button" data-cancel class="btn-ghost">Annuler</button>
-        <button type="button" data-publish class="btn-primary">Publier</button>`,
-    });
-
-    let type = 'Information';
-    $$('[data-type]', modal).forEach((chip) => {
-      chip.addEventListener('click', () => {
-        type = chip.dataset.type;
-        $$('[data-type]', modal).forEach((autre) => {
-          const selectionne = autre === chip;
-          autre.className = `chip border ${selectionne ? 'border-brand-800 bg-brand-800 text-white' : 'border-slate-200 bg-white text-slate-600'}`;
-        });
-      });
-    });
-
-    $('[data-cancel]', modal).addEventListener('click', Modal.close);
-    $('[data-publish]', modal).addEventListener('click', async () => {
-      const titre = $('#annonce-titre').value.trim();
-      const contenu = $('#annonce-contenu').value.trim();
-      const erreurTitre = $('[data-error="titre"]', modal);
-      const erreurContenu = $('[data-error="contenu"]', modal);
-
-      erreurTitre.classList.add('hidden');
-      erreurContenu.classList.add('hidden');
-
-      if (!titre) {
-        erreurTitre.textContent = 'Veuillez entrer un titre.';
-        erreurTitre.classList.remove('hidden');
-        return;
-      }
-      if (!contenu) {
-        erreurContenu.textContent = 'Veuillez entrer une description.';
-        erreurContenu.classList.remove('hidden');
-        return;
-      }
-
-      const bouton = $('[data-publish]', modal);
-      bouton.disabled = true;
-      bouton.textContent = 'Publication…';
-
-      try {
-        const reponse = await Api.post(Endpoints.envoyerAnnonce, {
-          titre,
-          contenu,
-          code_gerant: code(),
-          type_annonce: type,
-        });
-        if (reponse && reponse.success === false) {
-          throw new ApiError(reponse.message || 'Publication impossible', 400);
-        }
-
-        Modal.close();
-        await chargerAnnonces();
-        renderAnnonces();
-        setStat('annonces', state.annonces.length);
-        Toast.success('Annonce publiée avec succès.');
-      } catch (err) {
-        bouton.disabled = false;
-        bouton.textContent = 'Publier';
-        Toast.error(err.message || "La publication a échoué.");
-      }
-    });
-  }
-
-  async function supprimerAnnonce(id) {
-    const confirme = await Modal.confirm({
-      title: 'Confirmer la suppression',
-      message: 'Voulez-vous vraiment supprimer cette annonce ? Cette action est définitive.',
-      confirmLabel: 'Supprimer',
-      tone: 'danger',
-    });
-
-    if (!confirme) return;
-
-    try {
-      await Api.del(Endpoints.supprimerAnnonce, { id_annonce: id });
-      await chargerAnnonces();
-      renderAnnonces();
-      setStat('annonces', state.annonces.length);
-      Toast.success('Annonce supprimée.');
-    } catch (err) {
-      Toast.error(err.message || 'La suppression a échoué.');
-    }
-  }
-
   /* ------------------------------ Interface ------------------------------ */
 
   function ouvrirSidebar() {
@@ -1054,14 +719,6 @@
 
     $('#assurances-list').addEventListener('change', majCompteurAssurances);
     $('#save-profil').addEventListener('click', enregistrerProfil);
-    $('#new-annonce').addEventListener('click', ouvrirModalAnnonce);
-
-    $$('[data-periode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.periode = Number(btn.dataset.periode);
-        renderStatistiques();
-      });
-    });
 
     $('#photo-input').addEventListener('change', (event) => {
       const fichier = event.target.files && event.target.files[0];

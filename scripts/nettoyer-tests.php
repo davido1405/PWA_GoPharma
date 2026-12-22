@@ -18,7 +18,6 @@ foreach ($codes as $qCode) {
         $qp = $pdo->quote($qPharma);
         foreach ([
             'pharmacie_assurance', 'horaires_ouverture',
-            'annonce', 'vues_pharmacie', 'historique_vue',
         ] as $table) {
             try {
                 $pdo->exec("DELETE FROM `$table` WHERE code_pharmacie = $qp");

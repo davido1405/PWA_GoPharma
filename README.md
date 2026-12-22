@@ -2,11 +2,11 @@
 
 Refonte web de toute la partie **gestion de la pharmacie** de l'application
 AssurAppCI : page d'accueil, inscription, connexion et tableau de bord
-(profil, annonces, statistiques).
+(profil et assurances).
 
 > **État des modules.** Le tableau de bord n'affiche **aucune donnée fictive**.
-> Les modules Annonces et Statistiques sont accessibles directement ; les
-> abonnements, forfaits et newsletters ayant été retirés de l'API et de la base.
+> Les modules Annonces et Statistiques ainsi que les abonnements, forfaits,
+> newsletters et notifications ont été retirés de l'API, de la base et de la PWA.
 
 Le site est écrit en **PHP** (pages + API locale) et parle directement à la base
 MySQL — avec un simple interrupteur pour basculer vers l'API distante en
@@ -20,7 +20,7 @@ production. Le code Flutter de l'application (partie utilisateur/client) n'a
 | `index.php`      | Landing page : présentation, fonctionnalités, étapes |
 | `inscription.php`| Inscription en 3 étapes (infos perso → code PIN → infos pharmacie facultatives, créables plus tard depuis le tableau de bord) |
 | `connexion.php`  | Connexion du gérant (numéro + code PIN) |
-| `dashboard.php`  | Tableau de bord (navigation par ancre `#/vue`) : accueil, profil pharmacie (+ création de pharmacie), annonces, statistiques |
+| `dashboard.php`  | Tableau de bord (navigation par ancre `#/vue`) : accueil, profil pharmacie (+ création de pharmacie) |
 
 ## Pile technique
 
@@ -114,7 +114,7 @@ Les pages et les assets sont servis **cache d'abord** par le service worker
 (`sw.js`). Après **toute** modification d'une page, d'un script ou d'une feuille
 de style :
 
-1. **incrémenter `CACHE_NAME`** dans `sw.js` (`gopharma-v7` → `gopharma-v8`…) ;
+1. **incrémenter `CACHE_NAME`** dans `sw.js` (`gopharma-v11` → `gopharma-v12`…) ;
 2. recharger l'application : le navigateur détecte le nouveau service worker et
    propose « Nouvelle version disponible. Recharger ? ».
 
@@ -140,7 +140,7 @@ navigateur ── /api/... ──▶ router.php (dev) ou .htaccess (prod)
   `POST` form-data, **`PUT` multipart parsé à la main**), réponses JSON,
   résolution des codes pharmacie/gérant (`code_demande()`,
   `code_pharmacie_demande()`, `variantes_numero()`).
-- `api/handlers/` : `auth`, `pharmacie`, `annonces`, `divers`.
+- `api/handlers/` : `auth`, `pharmacie`, `divers`.
 - Une route accepte indifféremment le code d'une pharmacie **ou** celui de son
   gérant (`GERANT…`/`USER…`) : la résolution se fait via `utilisateur_gerant`.
 
@@ -156,37 +156,14 @@ navigateur ── /api/... ──▶ router.php (dev) ou .htaccess (prod)
 | Mise à jour du profil  | PUT     | `/pharmacie/modifierpharmacie`         |
 | Statut de garde        | PUT     | `/pharmacie/modifierstatutgarde`       |
 | Liste des assurances   | GET     | `/assurance`                           |
-| Annonces               | GET     | `/annonces/pharmacie`                  |
-| Publication d'annonce  | POST    | `/annonces/envoyer`                    |
-| Suppression d'annonce  | DELETE  | `/annonces`                            |
-
-## Statistiques (annonces)
-
-La vue **Statistiques** se trouve dans le menu latéral :
-
-| Bloc                  | Contenu                                                                 |
-| --------------------- | ----------------------------------------------------------------------- |
-| Indicateurs (KPI)     | annonces publiées sur la période, vues cumulées, vues moyennes          |
-| Classement            | top 6 annonces par vues                                                 |
-| Graphiques            | vues par annonce, répartition par type, rythme de publication           |
-
-- Sélecteur de période : **7 jours / 30 jours / Tout** (recalcul à la volée).
-- Les graphiques sont dessinés en SVG/HTML maison (`assets/js/charts.js`),
-  aucune bibliothèque externe.
 
 ## Base de données
 
-`php scripts/maj-base.php` (ou `npm run db:maj`) applique, de façon
-**idempotente**, les ajouts nécessaires au dump `D:\Téléchargements\assurappci.sql` :
-
-- vue **`vue_statistiques_pharmacie`** : indicateurs agrégés par pharmacie ;
-- index de performance :
-  `annonce(date_publication)`, `historique_vue(date_vue)` et
-  `(id_annonce, date_vue)`, `vues_pharmacie(code_pharmacie, date_vue)`.
-
-Les données affichées sont calculées côté navigateur à partir des routes
-existantes ; ces ajouts permettent à l'API de servir des séries historiques
-(vues par jour, envois, taux d'ouverture) sans refonte.
+`php scripts/maj-base.php` (ou `npm run db:maj`) vérifie la connexion à la base
+locale et affiche son bilan. Les fonctionnalités Annonces et Statistiques ayant
+été retirées, le script ne crée plus de vue `vue_statistiques_pharmacie` ni
+d'index dédiés (`annonce`, `historique_vue`, `vues_pharmacie`). Le schéma de
+référence (12 tables) est documenté dans `database/README.md` du dépôt API.
 
 Contraintes gérées côté PHP : `utilisateurs.id_adresse` ↔
 `adresse_utilisateur.code_utilisateur` et `pharmacie.id_adresse` ↔
@@ -208,7 +185,7 @@ D:\AssurAppCI-Web
 ├── api/
 │   ├── index.php           # table de routes + relais de production
 │   ├── bootstrap.php       # PDO, requêtes, réponses JSON, helpers
-│   └── handlers/           # auth, pharmacie, annonces, divers
+│   └── handlers/           # auth, pharmacie, divers
 ├── tailwind.config.js
 ├── package.json
 ├── assets/
@@ -220,7 +197,6 @@ D:\AssurAppCI-Web
 │       ├── config.js       # lit window.GOPHARMA_CONFIG
 │       ├── api.js          # client HTTP + session + endpoints
 │       ├── ui.js           # icônes, notifications, boîtes de dialogue
-│       ├── charts.js       # graphiques SVG/HTML (statistiques)
 │       ├── landing.js
 │       ├── inscription.js
 │       ├── connexion.js
@@ -246,7 +222,7 @@ php -l config/app.php         # syntaxe PHP (et idem pour chaque fichier)
 ```
 
 `npm test` et `npm run test:api` suppriment les données qu'ils créent
-(comptes, pharmacies, annonces).
+(comptes, pharmacies).
 
 ## Session
 

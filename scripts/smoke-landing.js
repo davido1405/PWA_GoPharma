@@ -46,7 +46,10 @@ function attendre(condition, timeout = 20000) {
 
     verifier('Logo présent', $('#header-logo') !== null || nb('img[alt="GoPharma"]') >= 1);
     verifier('Hero principal', $('h1').textContent.includes('Gérez votre pharmacie'), $('h1').textContent.trim().slice(0, 40));
-    verifier('4 fonctionnalités', nb('#fonctionnalites article') === 4, String(nb('#fonctionnalites article')));
+    verifier('3 fonctionnalités', nb('#fonctionnalites article') === 3, String(nb('#fonctionnalites article')));
+    verifier('Annonces et statistiques retirées de la landing',
+      !/annonces?|statistiques?/i.test($('#fonctionnalites').textContent) &&
+      w.document.querySelectorAll('a[href*="annonces"], a[href*="statistiques"]').length === 0);
     verifier('3 étapes', nb('#fonctionnement .rounded-2xl') === 3, String(nb('#fonctionnement .rounded-2xl')));
     verifier('Section forfaits retirée', nb('#forfaits') === 0, String(nb('#forfaits')));
     verifier('Lien connexion présent', nb('a[href="connexion"], a[href="connexion.php"]') >= 2, String(nb('a[href="connexion"], a[href="connexion.php"]')));

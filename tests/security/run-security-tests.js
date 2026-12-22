@@ -620,32 +620,6 @@ async function matriceControleAcces() {
   );
 
   await testRoute(
-    `POST annonces/envoyer — sans jeton`,
-    post, API_NODE_URL + `/api/annonces/envoyer`,
-    { titre: `Annonce test`, contenu: `Contenu test`, code_gerant: gerantA.code_utilisateur, type_annonce: `Information` }, {},
-    true
-  );
-  await testRoute(
-    `POST annonces/envoyer — jeton B sur A`,
-    post, API_NODE_URL + `/api/annonces/envoyer`,
-    { titre: `Annonce test`, contenu: `Contenu test`, code_gerant: gerantA.code_utilisateur, type_annonce: `Information` }, tokB,
-    true
-  );
-
-  await testRoute(
-    `DELETE annonces/:id — sans jeton`,
-    del, API_NODE_URL + `/api/annonces/999999`,
-    { code_gerant: gerantA.code_utilisateur }, {},
-    true
-  );
-  await testRoute(
-    `DELETE annonces/:id — jeton B sur A`,
-    del, API_NODE_URL + `/api/annonces/999999`,
-    { code_gerant: gerantA.code_utilisateur }, tokB,
-    true
-  );
-
-  await testRoute(
     `POST assurance/ajouterassurance — sans jeton`,
     post, API_NODE_URL + `/api/assurance/ajouterassurance`,
     { nom_assurance: `Assurance Test` }, {},
@@ -667,12 +641,6 @@ async function matriceControleAcces() {
     `PUT assurance/desactiverassurance — sans jeton`,
     put, API_NODE_URL + `/api/assurance/desactiverassurance`,
     null, {},
-    true
-  );
-
-  await testRoute(
-    `GET annonces/pharmacie — sans jeton`,
-    get, API_NODE_URL + `/api/annonces/pharmacie?code_gerant=` + encodeURIComponent(gerantA.code_utilisateur), null, {},
     true
   );
 
@@ -794,7 +762,7 @@ async function testsInjectionSQL() {
   // api/index.php », donc zéro rapport avec une injection SQL (faux positif).
   // Voir RAPPORT_SECURITE.md, section « API PHP retirée ».
 
-  const tablesCritiques = [`utilisateurs`, `pharmacie`, `assurances`, `annonce`];
+  const tablesCritiques = [`utilisateurs`, `pharmacie`, `assurances`];
   const countsAvant = {};
   for (const table of tablesCritiques) {
     countsAvant[table] = await countRows(table);
@@ -986,7 +954,6 @@ async function testRoutesPubliques() {
     { methode: `GET`, url: `/api/pharmacie/rechercher` },
     { methode: `GET`, url: `/api/pharmacie` },
     { methode: `GET`, url: `/api/assurance` },
-    { methode: `GET`, url: `/api/annonces/toutes` },
   ];
 
   for (const c of cibles) {

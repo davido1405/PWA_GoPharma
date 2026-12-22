@@ -26,24 +26,6 @@ const fixtures = {
     { id_assurance: 4, nom_assurance: 'AXA ASSURANCE CI' },
     { id_assurance: 5, nom_assurance: 'SAAR' },
   ],
-  '/api/annonces/pharmacie': [
-    {
-      id_annonce: 41,
-      titre: 'Promotion vitamines',
-      contenu: '-20 % sur toute la gamme vitamines jusqu à vendredi.',
-      date_publication: '2026-09-20 10:00:00',
-      nombreVue: 12,
-      libelle_type_annonce: 'Promotion',
-    },
-    {
-      id_annonce: 42,
-      titre: 'Fermeture exceptionnelle',
-      contenu: 'La pharmacie sera fermée lundi matin.',
-      date_publication: '2026-09-22 08:30:00',
-      nombreVue: 3,
-      libelle_type_annonce: 'Urgence',
-    },
-  ],
   '/api/pharmacie/modifierpharmacie': { success: true, message: 'ok' },
 };
 
@@ -131,8 +113,11 @@ function attendre(condition, timeout = 20000) {
 
     verifier('Nom pharmacie sur l’accueil', $('[data-field="pharmacie-nom"]').textContent === 'Pharmacie test', $('[data-field="pharmacie-nom"]').textContent);
     verifier('Statut garde', $('[data-field="garde-chip"]').textContent === 'De garde', $('[data-field="garde-chip"]').textContent);
-    verifier('Stat annonces', $('[data-stat="annonces"]').textContent === '2', $('[data-stat="annonces"]').textContent);
+    verifier('Cartes Annonces/Statistiques retirées', $('[data-stat="annonces"]') === null && $('[data-stat="vues"]') === null);
+    verifier('Entrées Annonces/Statistiques retirées du menu', $('[data-nav="annonces"]') === null && $('[data-nav="statistiques"]') === null);
+    verifier('Vues Annonces/Statistiques retirées', w.document.querySelector('[data-view="annonces"]') === null && w.document.querySelector('[data-view="statistiques"]') === null);
     verifier('Entrée Newsletter retirée du menu', $('[data-nav="newsletter"]') === null && $('[data-nav="abonnement"]') === null);
+    verifier('Script charts.js non chargé', w.document.querySelector('script[src*="charts.js"]') === null);
 
     await attendre(() => nb('#assurances-list label') === 5);
     verifier('5 assurances listées', nb('#assurances-list label') === 5);
@@ -160,31 +145,6 @@ function attendre(condition, timeout = 20000) {
     );
     await attendre(() => $('#photo-upload').hidden === true);
     verifier('Bouton de publication masqué après succès', $('#photo-upload').hidden === true);
-
-    w.location.hash = '#/annonces';
-    await attendre(() => !w.document.querySelector('[data-view="annonces"]').classList.contains('hidden'));
-    await attendre(() => nb('#annonces-list article') === 2);
-    verifier('2 annonces affichées', nb('#annonces-list article') === 2);
-    verifier('Titre annonce', $('#annonces-list h3').textContent === 'Promotion vitamines', $('#annonces-list h3').textContent);
-
-    // ---- Statistiques ----
-    w.location.hash = '#/statistiques';
-    await attendre(() => !w.document.querySelector('[data-view="statistiques"]').classList.contains('hidden'));
-    verifier('Entrée Statistiques active', $('[data-nav="statistiques"]').classList.contains('is-active'));
-    verifier('Titre de page mis à jour', $('#page-title').textContent === 'Statistiques', $('#page-title').textContent);
-
-    // Période « Tout » pour ne pas dépendre de la date d'exécution
-    $('[data-periode="0"]').dispatchEvent(new w.Event('click', { bubbles: true }));
-    await attendre(() => $('[data-stat="st-annonces"]').textContent === '2');
-    verifier('KPI annonces (période)', $('[data-stat="st-annonces"]').textContent === '2', $('[data-stat="st-annonces"]').textContent);
-    verifier('KPI vues cumulées', $('[data-stat="st-vues"]').textContent === '15', $('[data-stat="st-vues"]').textContent);
-    verifier('Classement des annonces', nb('#stats-classement tr') === 2, String(nb('#stats-classement tr')));
-    verifier('Bouton de période actif', $('[data-periode="0"]').classList.contains('bg-white'));
-
-    await attendre(() => $('#chart-vues-annonces').innerHTML.length > 0);
-    verifier('Graphique vues/annonce', $('#chart-vues-annonces').innerHTML.includes('rounded-full'));
-    verifier('Anneau des types', $('#chart-types').innerHTML.includes('<svg'));
-    verifier('Rythme de publication', $('#chart-publications').innerHTML.includes('rounded-t-md'));
     verifier('Blocs forfait/abonnés retirés', $('#stats-quotas') === null && $('#stats-verrouille') === null && $('#chart-abonnes') === null);
   } catch (e) {
     verifier('Exécution', false, e.message);

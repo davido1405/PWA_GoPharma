@@ -56,13 +56,6 @@ require_once __DIR__ . '/config/app.php';
       <a href="#/profil" data-nav="profil" class="sidebar-link">
         <span data-icon="building"></span> Profil pharmacie
       </a>
-      <a href="#/annonces" data-nav="annonces" class="sidebar-link">
-        <span data-icon="megaphone"></span> Annonces
-        <span data-badge="annonces" class="ml-auto hidden rounded-full bg-accent-50 px-2 py-0.5 text-[11px] font-semibold text-accent-600"></span>
-      </a>
-      <a href="#/statistiques" data-nav="statistiques" class="sidebar-link">
-        <span data-icon="chart"></span> Statistiques
-      </a>
 
       <p class="px-3 pb-2 pt-6 text-[11px] font-bold uppercase tracking-[.14em] text-slate-400">Compte</p>
       <button id="logout-btn" type="button" class="sidebar-link w-full text-red-600 hover:bg-red-50 hover:text-red-700">
@@ -149,41 +142,18 @@ require_once __DIR__ . '/config/app.php';
           <a href="#/profil" class="btn-accent shrink-0">Créer ma pharmacie</a>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-3">
-          <div class="card p-5">
-            <div class="flex items-center justify-between">
-              <p class="stat-label">Annonces</p>
-              <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-50 text-accent-500"><span data-icon="megaphone" class="h-5 w-5"></span></span>
-            </div>
-            <p class="stat-value mt-3" data-stat="annonces">—</p>
-            <p class="mt-1 text-xs text-slate-500">publiées</p>
-          </div>
-          <div class="card p-5">
-            <div class="flex items-center justify-between">
-              <p class="stat-label">Vues annonces</p>
-              <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><span data-icon="eye" class="h-5 w-5"></span></span>
-            </div>
-            <p class="stat-value mt-3" data-stat="vues">—</p>
-            <p class="mt-1 text-xs text-slate-500">cumulées</p>
-          </div>
+        <div class="grid gap-4">
           <div class="card p-5">
             <div class="flex items-center justify-between">
               <p class="stat-label">Assurances</p>
               <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><span data-icon="shield" class="h-5 w-5"></span></span>
             </div>
-            <p class="stat-value mt-3" data-stat="assurances">—</p>
+            <p class="stat-value mt-3" data-stat="assurances">-</p>
             <p class="mt-1 text-xs text-slate-500">acceptées</p>
           </div>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <button type="button" data-action="go" data-target="#/annonces" class="card group flex items-center gap-3 p-4 text-left transition hover:border-brand-200">
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-50 text-accent-500"><span data-icon="plus" class="h-5 w-5"></span></span>
-            <span>
-              <span class="block text-sm font-semibold text-slate-900">Nouvelle annonce</span>
-              <span class="block text-xs text-slate-500">Informer vos patients</span>
-            </span>
-          </button>
+        <div class="grid gap-4">
           <button type="button" data-action="go" data-target="#/profil" class="card group flex items-center gap-3 p-4 text-left transition hover:border-brand-200">
             <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><span data-icon="cog" class="h-5 w-5"></span></span>
             <span>
@@ -382,123 +352,6 @@ require_once __DIR__ . '/config/app.php';
           </button>
         </div>
       </section>
-
-      <section data-view="annonces" class="hidden space-y-6">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p class="eyebrow">Espace annonce</p>
-            <h2 class="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">Mes annonces</h2>
-            <p class="mt-1 text-sm text-slate-500">
-              Publiez promotions, informations et urgences visibles par tous les patients.
-            </p>
-          </div>
-          <button id="new-annonce" type="button" class="btn-primary">
-            <span data-icon="plus" class="h-4 w-4"></span>
-            Nouvelle annonce
-          </button>
-        </div>
-
-        <div id="annonces-contenu" class="space-y-6">
-          <div class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4">
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><span data-icon="megaphone" class="h-5 w-5"></span></span>
-            <div>
-              <p class="text-sm font-semibold text-slate-900"><span data-stat="annonces">0</span> annonce(s) publiée(s)</p>
-              <p class="text-xs text-slate-500">Vos annonces sont visibles par tous les patients.</p>
-            </div>
-          </div>
-
-          <div id="annonces-list" class="grid gap-4 lg:grid-cols-2"></div>
-        </div>
-      </section>
-
-      <section data-view="statistiques" class="hidden space-y-6">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p class="eyebrow">Espace statistiques</p>
-            <h2 class="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">Statistiques</h2>
-            <p class="mt-1 text-sm text-slate-500">
-              Analysez la performance de vos annonces.
-            </p>
-          </div>
-          <div class="flex rounded-xl bg-slate-100 p-1" id="periode-stats" role="tablist" aria-label="Période">
-            <button type="button" data-periode="7" class="rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-500 transition">7 jours</button>
-            <button type="button" data-periode="30" class="rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-500 transition">30 jours</button>
-            <button type="button" data-periode="0" class="rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-500 transition">Tout</button>
-          </div>
-        </div>
-
-        <div id="stats-contenu" class="space-y-6">
-        <p class="text-xs text-slate-400" data-field="st-periode-libelle"></p>
-
-        <div class="grid gap-4 sm:grid-cols-3">
-          <div class="card p-5">
-            <div class="flex items-center justify-between">
-              <p class="stat-label">Annonces publiées</p>
-              <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-50 text-accent-500"><span data-icon="megaphone" class="h-5 w-5"></span></span>
-            </div>
-            <p class="stat-value mt-3" data-stat="st-annonces">—</p>
-            <p class="mt-1 text-xs text-slate-500">sur la période</p>
-          </div>
-          <div class="card p-5">
-            <div class="flex items-center justify-between">
-              <p class="stat-label">Vues cumulées</p>
-              <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700"><span data-icon="eye" class="h-5 w-5"></span></span>
-            </div>
-            <p class="stat-value mt-3" data-stat="st-vues">—</p>
-            <p class="mt-1 text-xs text-slate-500">toutes vos annonces</p>
-          </div>
-          <div class="card p-5">
-            <div class="flex items-center justify-between">
-              <p class="stat-label">Vues par annonce</p>
-              <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><span data-icon="chart" class="h-5 w-5"></span></span>
-            </div>
-            <p class="stat-value mt-3" data-stat="st-vues-moy">—</p>
-            <p class="mt-1 text-xs text-slate-500">moyenne</p>
-          </div>
-        </div>
-
-        <div class="card overflow-hidden">
-          <div class="border-b border-slate-100 px-6 py-4">
-            <h3 class="text-base font-semibold text-slate-900">Classement des annonces</h3>
-            <p class="text-xs text-slate-500">Selon le nombre de vues enregistrées</p>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead class="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th class="px-6 py-3 font-semibold">Annonce</th>
-                  <th class="px-4 py-3 font-semibold">Type</th>
-                  <th class="px-4 py-3 font-semibold">Publication</th>
-                  <th class="px-6 py-3 text-right font-semibold">Vues</th>
-                </tr>
-              </thead>
-              <tbody id="stats-classement" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div id="stats-graphiques" class="space-y-6">
-          <div class="grid gap-6 lg:grid-cols-3">
-            <div class="card p-6 lg:col-span-2">
-              <h3 class="text-base font-semibold text-slate-900">Vues par annonce</h3>
-              <p class="mb-5 text-xs text-slate-500">Les 6 annonces les plus consultées</p>
-              <div id="chart-vues-annonces"></div>
-            </div>
-            <div class="card p-6">
-              <h3 class="text-base font-semibold text-slate-900">Répartition par type</h3>
-              <p class="mb-5 text-xs text-slate-500">Nature de vos annonces</p>
-              <div id="chart-types"></div>
-            </div>
-          </div>
-
-          <div class="card p-6">
-            <h3 class="text-base font-semibold text-slate-900">Rythme de publication</h3>
-            <p class="mb-5 text-xs text-slate-500">Annonces publiées par jour sur la période</p>
-            <div id="chart-publications"></div>
-          </div>
-        </div>
-        </div>
-      </section>
     </main>
 
     <footer class="border-t border-slate-200 bg-white">
@@ -517,7 +370,6 @@ require_once __DIR__ . '/config/app.php';
   </script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/ui.js"></script>
-  <script src="assets/js/charts.js"></script>
   <script src="assets/js/api.js"></script>
   <script src="assets/js/dashboard.js"></script>
   <script src="assets/js/pwa.js"></script>

@@ -64,7 +64,6 @@ function router(url, init = {}) {
   }
 
   if (cible.includes('/assurance')) return reponse(ASSURANCES);
-  if (cible.includes('/annonces/pharmacie')) return reponse([]);
 
   return reponseErreur('route inconnue : ' + cible);
 }

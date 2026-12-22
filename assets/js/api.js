@@ -256,7 +256,4 @@ const Endpoints = {
   modifierPharmacie: '/pharmacie/modifierpharmacie',
   pharmacies: '/pharmacie',
   rechercherPharmacies: '/pharmacie/rechercher',
-  annonces: '/annonces/pharmacie',
-  envoyerAnnonce: '/annonces/envoyer',
-  supprimerAnnonce: '/annonces',
 };

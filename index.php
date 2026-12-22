@@ -12,7 +12,7 @@ require_once __DIR__ . '/config/app.php';
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GoPharma — Espace pharmacie</title>
-  <meta name="description" content="GoPharma accompagne les gérants de pharmacie : profil, horaires, assurances acceptées et annonces depuis une seule interface." />
+  <meta name="description" content="GoPharma accompagne les gérants de pharmacie : profil, horaires et assurances acceptées depuis une seule interface." />
   <link rel="icon" type="image/png" href="assets/img/logo-icone.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -71,7 +71,7 @@ require_once __DIR__ . '/config/app.php';
             <span class="text-brand-800">depuis un seul écran.</span>
           </h1>
           <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
-            Horaires, assurances acceptées et annonces : GoPharma
+            Horaires et assurances acceptées : GoPharma
             rassemble le pilotage de votre officine dans une interface claire, rapide et
             accessible sur ordinateur comme sur mobile.
           </p>
@@ -117,14 +117,14 @@ require_once __DIR__ . '/config/app.php';
 
             <div class="grid gap-4 p-6 sm:grid-cols-2">
               <div class="rounded-xl border border-slate-200 p-4">
-                <p class="stat-label">Annonces publiées</p>
+                <p class="stat-label">Assurances acceptées</p>
                 <p class="mt-1 text-lg font-bold text-slate-900">5</p>
-                <p class="text-xs text-slate-500">visibles par les patients</p>
+                <p class="text-xs text-slate-500">mises à jour en continu</p>
               </div>
               <div class="rounded-xl border border-slate-200 p-4">
-                <p class="stat-label">Vues du profil</p>
-                <p class="mt-1 text-lg font-bold text-slate-900">1 234</p>
-                <p class="text-xs text-slate-500">30 derniers jours</p>
+                <p class="stat-label">Statut de garde</p>
+                <p class="mt-1 text-lg font-bold text-slate-900">De garde</p>
+                <p class="text-xs text-slate-500">visible en priorité</p>
               </div>
             </div>
 
@@ -143,11 +143,11 @@ require_once __DIR__ . '/config/app.php';
           <div class="card absolute -bottom-8 -left-4 hidden w-56 p-4 sm:block">
             <div class="flex items-center gap-3">
               <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-50 text-accent-500">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 110-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 01-1.44-4.282m2.413 7.206V5.277a1.913 1.913 0 00-1.912-1.913H5.277a1.913 1.913 0 00-1.913 1.913v10.426a1.913 1.913 0 001.913 1.913h1.912m6.822-1.852V7.927a1.913 1.913 0 00-1.913-1.913H8.088a1.913 1.913 0 00-1.913 1.913v9.587"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/></svg>
               </span>
               <div>
-                <p class="text-xs text-slate-500">Nouvelle annonce</p>
-                <p class="text-sm font-semibold text-slate-900">Publiée en 10 s</p>
+                <p class="text-xs text-slate-500">Profil pharmacie</p>
+                <p class="text-sm font-semibold text-slate-900">À jour en un clic</p>
               </div>
             </div>
           </div>
@@ -182,8 +182,8 @@ require_once __DIR__ . '/config/app.php';
           <span class="eyebrow">Fonctionnalités</span>
           <h2 class="section-title mt-3">Tout ce dont votre officine a besoin</h2>
           <p class="mt-4 text-lg text-slate-600">
-            Quatre modules pensés pour le quotidien du gérant, du maintien du profil à la
-            publication de vos annonces.
+            Trois modules pensés pour le quotidien du gérant, du maintien du profil au
+            suivi des gardes et des assurances acceptées.
           </p>
         </div>
 
@@ -212,17 +212,6 @@ require_once __DIR__ . '/config/app.php';
 
           <article class="card p-6 transition hover:-translate-y-1 hover:border-brand-200">
             <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-6 w-6"><path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 110-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 01-1.44-4.282m2.413 7.206V5.277a1.913 1.913 0 00-1.912-1.913H5.277a1.913 1.913 0 00-1.913 1.913v10.426a1.913 1.913 0 001.913 1.913h1.912m6.822-1.852V7.927a1.913 1.913 0 00-1.913-1.913H8.088a1.913 1.913 0 00-1.913 1.913v9.587"/></svg>
-            </span>
-            <h3 class="mt-5 text-lg font-semibold text-slate-900">Annonces</h3>
-            <p class="mt-2 text-sm leading-relaxed text-slate-600">
-              Publiez promotions, informations et urgences qui apparaissent instantanément
-              dans l'application.
-            </p>
-          </article>
-
-          <article class="card p-6 transition hover:-translate-y-1 hover:border-brand-200">
-            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-6 w-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
             </span>
             <h3 class="mt-5 text-lg font-semibold text-slate-900">Assurances acceptées</h3>
@@ -243,7 +232,7 @@ require_once __DIR__ . '/config/app.php';
             Opérationnel en trois étapes
           </h2>
           <p class="mt-4 text-lg text-brand-100">
-            De la création du compte à la première annonce publiée, comptez quelques minutes.
+            De la création du compte à la mise à jour de votre fiche, comptez quelques minutes.
           </p>
         </div>
 
@@ -266,9 +255,9 @@ require_once __DIR__ . '/config/app.php';
           </div>
           <div class="rounded-2xl bg-white/5 p-7 ring-1 ring-white/10">
             <span class="flex h-10 w-10 items-center justify-center rounded-full bg-accent-500 text-sm font-bold text-white">3</span>
-            <h3 class="mt-5 text-lg font-semibold text-white">Publiez et suivez</h3>
+            <h3 class="mt-5 text-lg font-semibold text-white">Gérez votre visibilité</h3>
             <p class="mt-2 text-sm leading-relaxed text-brand-100">
-              Annonces et statistiques depuis le tableau de bord, où que vous soyez.
+              Activez le mode garde et tenez vos horaires à jour depuis le tableau de bord, où que vous soyez.
             </p>
           </div>
         </div>
@@ -323,7 +312,7 @@ require_once __DIR__ . '/config/app.php';
         <img src="assets/img/logo.png" alt="GoPharma" class="h-12 w-auto" />
         <p class="mt-4 max-w-md text-sm leading-relaxed text-slate-600">
           GoPharma accompagne les gérants de pharmacie et les patients en Côte d'Ivoire :
-          localisation, garde et annonces réunis dans une seule plateforme.
+          localisation, garde et assurances réunis dans une seule plateforme.
         </p>
         <p class="mt-3 inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
           Version mobile bientôt disponible

@@ -575,26 +575,19 @@ function texteTechnique(txt) {
         rec('5', '5.15b', 'Vues Newsletter/Abonnement, forfaits et forfait retirés du tableau de bord',
           Object.values(restes).every((v) => !v) ? 'OK' : 'FAIL', JSON.stringify(restes));
 
-        // 4) Annonces et statistiques restent accessibles directement (plus de verrou).
-        await page2.evaluate(() => { window.location.hash = '#/annonces'; });
-        await page2.waitForTimeout(1000);
-        const annoncesOuvertes = await page2.evaluate(() => {
-          const contenu = document.querySelector('#annonces-contenu');
-          return !!contenu && !contenu.classList.contains('hidden') &&
-            !document.querySelector('#annonces-verrouille') &&
-            !document.querySelector('#new-annonce')?.classList.contains('hidden');
-        });
-        await page2.evaluate(() => { window.location.hash = '#/statistiques'; });
-        await page2.waitForTimeout(1000);
-        const statsOuvertes = await page2.evaluate(() => {
-          const contenu = document.querySelector('#stats-contenu');
-          return !!contenu && !contenu.classList.contains('hidden') &&
-            !document.querySelector('#stats-verrouille') &&
-            !!document.querySelector('#periode-stats');
-        });
-        rec('5', '5.14c', 'Annonces et statistiques accessibles sans contrôle de forfait',
-          annoncesOuvertes && statsOuvertes ? 'OK' : 'FAIL',
-          'annonces=' + annoncesOuvertes + ' ; statistiques=' + statsOuvertes);
+        // 4) Annonces et statistiques ont été retirées du tableau de bord.
+        const restesAnnonces = await page2.evaluate(() => ({
+          navAnnonces: !!document.querySelector('[data-nav="annonces"]'),
+          navStatistiques: !!document.querySelector('[data-nav="statistiques"]'),
+          vueAnnonces: !!document.querySelector('[data-view="annonces"]'),
+          vueStatistiques: !!document.querySelector('[data-view="statistiques"]'),
+          listeAnnonces: !!document.querySelector('#annonces-list'),
+          statsContenu: !!document.querySelector('#stats-contenu'),
+          graphiqueVues: !!document.querySelector('#chart-vues-annonces'),
+        }));
+        rec('5', '5.14c', 'Annonces et statistiques retirées du tableau de bord',
+          Object.values(restesAnnonces).every((v) => !v) ? 'OK' : 'FAIL',
+          JSON.stringify(restesAnnonces));
       }
 
       // Déconnexion

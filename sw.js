@@ -14,8 +14,9 @@
         champs latitude/longitude + bouton « position actuelle » dans le profil.
    v10 : localisation GPS également proposée à l'étape « profil de votre
          pharmacie » de l'inscription.
-   v11 : retrait des abonnements, forfaits, newsletters et notifications. */
-const CACHE_NAME = 'gopharma-v11';
+   v11 : retrait des abonnements, forfaits, newsletters et notifications.
+   v12 : retrait des annonces et des statistiques. */
+const CACHE_NAME = 'gopharma-v12';
 const DATA_CACHE = 'gopharma-data-v1';
 const ASSETS = [
   '/',
@@ -38,7 +39,6 @@ const ASSETS = [
   '/assets/js/connexion.js',
   '/assets/js/inscription.js',
   '/assets/js/dashboard.js',
-  '/assets/js/charts.js',
 ];
 
 self.addEventListener('install', function (event) {
