@@ -15,8 +15,10 @@
    v10 : localisation GPS également proposée à l'étape « profil de votre
          pharmacie » de l'inscription.
    v11 : retrait des abonnements, forfaits, newsletters et notifications.
-   v12 : retrait des annonces et des statistiques. */
-const CACHE_NAME = 'gopharma-v12';
+   v12 : retrait des annonces et des statistiques.
+   v13 : localisation automatique de la pharmacie et validation des
+         coordonnées (Côte d'Ivoire, lat/lon non inversées). */
+const CACHE_NAME = 'gopharma-v13';
 const DATA_CACHE = 'gopharma-data-v1';
 const ASSETS = [
   '/',
@@ -31,6 +33,7 @@ const ASSETS = [
   '/assets/js/config.js',
   '/assets/js/ui.js',
   '/assets/js/api.js',
+  '/assets/js/localisation.js',
   '/assets/js/pwa.js',
   '/assets/js/share.js',
   '/assets/js/landing.js',

@@ -276,8 +276,12 @@ require_once __DIR__ . '/config/app.php';
                     <input id="longitude" class="input" type="number" step="any" min="-180" max="180" placeholder="Ex. -4.00826" />
                   </div>
                 </div>
-                <p class="mt-1.5 text-xs text-slate-400">
-                  Facultatif — aide les patients à vous localiser sur la carte.
+                <p id="position-statut" class="mt-1.5 text-xs text-slate-500" aria-live="polite">
+                  Position de la pharmacie — récupérée automatiquement depuis votre appareil.
+                </p>
+                <p class="mt-1 text-xs text-slate-400">
+                  Aide les patients à vous localiser sur la carte.
+                  <a id="lien-position" class="font-semibold text-brand-700 hover:text-brand-800" href="#" target="_blank" rel="noopener" hidden>Vérifier sur Google Maps</a>
                 </p>
               </div>
             </form>
@@ -371,6 +375,7 @@ require_once __DIR__ . '/config/app.php';
   <script src="assets/js/config.js"></script>
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/api.js"></script>
+  <script src="assets/js/localisation.js"></script>
   <script src="assets/js/dashboard.js"></script>
   <script src="assets/js/pwa.js"></script>
 </body>

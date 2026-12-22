@@ -80,49 +80,89 @@
 
   /* ------------------------------ Localisation ----------------------------- */
 
-  /* Renvoie null si aucun GPS n'est saisi, false si la saisie est incomplète ou
-     invalide, sinon les deux valeurs à transmettre. */
-  function coordonneesSaisies() {
-    const latitude = valeur('latitude');
-    const longitude = valeur('longitude');
-    if (!latitude && !longitude) return null;
-    if (!latitude || !longitude) return false;
+  let localisationEnCours = null;
+  let localisationRefusee = false;
 
-    const lat = Number(latitude);
-    const lon = Number(longitude);
-    if (
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lon) ||
-      lat < -90 ||
-      lat > 90 ||
-      lon < -180 ||
-      lon > 180
-    ) {
-      return false;
-    }
-    return { latitude, longitude };
+  function analyserPosition() {
+    return Localisation.analyser(valeur('latitude'), valeur('longitude'));
   }
 
-  function remplirPositionActuelle() {
-    if (!navigator.geolocation) {
-      afficherErreur("La géolocalisation n'est pas disponible sur ce navigateur.");
-      return;
+  function majLienPosition(position) {
+    const lien = document.getElementById('lien-position');
+    if (!lien) return;
+    if (position && position.statut === 'ok') {
+      lien.href = Localisation.lienGoogleMaps(position.latitude, position.longitude);
+      lien.hidden = false;
+    } else {
+      lien.hidden = true;
+      lien.removeAttribute('href');
     }
+  }
+
+  function majStatutPosition(texte, estErreur) {
+    const statut = document.getElementById('position-statut');
+    if (!statut) return;
+    statut.textContent = texte;
+    statut.classList.toggle('text-red-600', Boolean(estErreur));
+    statut.classList.toggle('text-slate-500', !estErreur);
+  }
+
+  function majPositionSaisie() {
+    const position = analyserPosition();
+    if (position.statut === 'ok') {
+      majStatutPosition(
+        `Position : ${Localisation.formater(position.latitude)}, ${Localisation.formater(position.longitude)}. Vérifiez qu'elle correspond à la pharmacie.`,
+        false
+      );
+    } else if (position.statut === 'vide') {
+      majStatutPosition('Position récupérée automatiquement depuis votre appareil.', false);
+    } else {
+      majStatutPosition(position.message, true);
+    }
+    majLienPosition(position);
+    return position;
+  }
+
+  function remplirPositionActuelle(options = {}) {
+    if (localisationEnCours) return localisationEnCours;
 
     const bouton = document.getElementById('btn-position');
-    bouton.disabled = true;
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        document.getElementById('latitude').value = position.coords.latitude.toFixed(6);
-        document.getElementById('longitude').value = position.coords.longitude.toFixed(6);
-        bouton.disabled = false;
-      },
-      () => {
-        bouton.disabled = false;
-        afficherErreur('Impossible de récupérer votre position. Saisissez les coordonnées manuellement.');
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-    );
+    if (bouton) bouton.disabled = true;
+    majStatutPosition('Recherche de votre position...', false);
+
+    localisationEnCours = Localisation.positionActuelle()
+      .then((position) => {
+        document.getElementById('latitude').value = Localisation.formater(position.latitude);
+        document.getElementById('longitude').value = Localisation.formater(position.longitude);
+        localisationRefusee = false;
+        const analyse = majPositionSaisie();
+        if (analyse.statut !== 'ok' && !options.silencieux) {
+          afficherErreur(analyse.message);
+        }
+        return analyse;
+      })
+      .catch((err) => {
+        localisationRefusee = true;
+        majStatutPosition(err.message, true);
+        majLienPosition(null);
+        if (!options.silencieux) afficherErreur(err.message);
+        throw err;
+      })
+      .finally(() => {
+        localisationEnCours = null;
+        if (bouton) bouton.disabled = false;
+      });
+
+    return localisationEnCours;
+  }
+
+  function tenterLocalisationAutomatique() {
+    if (localisationEnCours || localisationRefusee) return;
+    if (analyserPosition().statut !== 'vide') {
+      majPositionSaisie();
+      return;
+    }
+    remplirPositionActuelle({ silencieux: true }).catch(() => {});
   }
 
   /* -------------------------------- Photo --------------------------------- */
@@ -204,6 +244,7 @@
     if (plusTard) plusTard.hidden = numero !== 3;
     bouton.querySelector('[data-label]').textContent = labelBouton();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (numero === 3) tenterLocalisationAutomatique();
   }
 
   function majRecapEtat() {
@@ -316,8 +357,9 @@
       valide = false;
     }
 
-    if (coordonneesSaisies() === false) {
-      setError('coordonnees', 'Renseignez une latitude et une longitude valides (ou laissez les deux champs vides).');
+    const position = analyserPosition();
+    if (position.statut !== 'ok') {
+      setError('coordonnees', position.message);
       valide = false;
     }
 
@@ -358,15 +400,12 @@
     formulaire.append('horaires_samedi', valeur('horaire-samedi') || '08:30 - 15:30');
     formulaire.append('horaires_dimanche', valeur('horaire-dimanche') || 'Fermée');
 
-    const coordonnees = coordonneesSaisies();
-    if (coordonnees) {
-      formulaire.append('latitudePharmacie', coordonnees.latitude);
-      formulaire.append('longitudePharmacie', coordonnees.longitude);
-    } else {
-      /* Valeur par défaut attendue par l'API : coordonnées non renseignées. */
-      formulaire.append('latitudePharmacie', '0');
-      formulaire.append('longitudePharmacie', '0');
+    const position = analyserPosition();
+    if (position.statut !== 'ok') {
+      throw new ApiError(position.message || 'Coordonnées GPS manquantes.', 400);
     }
+    formulaire.append('latitudePharmacie', Localisation.formater(position.latitude));
+    formulaire.append('longitudePharmacie', Localisation.formater(position.longitude));
 
     const choisies = Array.from(form.querySelectorAll('input[name="assurances"]:checked'))
       .map((case_) => case_.value);
@@ -483,8 +522,19 @@
 
   const boutonPosition = document.getElementById('btn-position');
   if (boutonPosition) {
-    boutonPosition.addEventListener('click', remplirPositionActuelle);
+    boutonPosition.addEventListener('click', () => {
+      remplirPositionActuelle().catch(() => {});
+    });
   }
+
+  ['latitude', 'longitude'].forEach((id) => {
+    const champ = document.getElementById(id);
+    if (!champ) return;
+    champ.addEventListener('input', () => {
+      const position = majPositionSaisie();
+      if (position.statut === 'ok') setError('coordonnees', '');
+    });
+  });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -524,6 +574,16 @@
     }
 
     // Étape 3 : création de la pharmacie
+    if (analyserPosition().statut === 'vide' && !localisationRefusee) {
+      setChargement(true);
+      try {
+        await remplirPositionActuelle({ silencieux: true });
+      } catch (err) {
+        // Le message d'échec est déjà affiché dans le statut de localisation.
+      } finally {
+        setChargement(false);
+      }
+    }
     if (!validerEtape3()) return;
 
     setChargement(true);

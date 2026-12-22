@@ -117,6 +117,17 @@ function attendre(condition, timeout = 20000) {
       window.scrollTo = () => {};
       window.HTMLElement.prototype.scrollIntoView = () => {};
 
+      Object.defineProperty(window.navigator, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition(ok) {
+            setTimeout(() => ok({
+              coords: { latitude: 5.359951, longitude: -4.008256 },
+            }), 10);
+          },
+        },
+      });
+
       window.fetch = async (url, init = {}) => router(url, init);
     },
   });
@@ -158,8 +169,28 @@ function attendre(condition, timeout = 20000) {
     verifier('Téléphone prérempli', $('#telephone').value === '+2250701010101', $('#telephone').value);
     verifier('Nom de pharmacie vide', $('#nom-pharmacie').value === '');
 
+    // Position récupérée automatiquement à l'ouverture du profil de création.
+    await attendre(() => $('#latitude').value === '5.359951' && $('#longitude').value === '-4.008256');
+    verifier(
+      'Position récupérée automatiquement',
+      $('#latitude').value === '5.359951' && $('#longitude').value === '-4.008256',
+      `${$('#latitude').value} / ${$('#longitude').value}`
+    );
+
     $('#nom-pharmacie').value = 'Pharmacie du Plateau';
     $('#email').value = 'contact@plateau.ci';
+
+    // Position aberrante refusée avant l'appel API.
+    $('#latitude').value = '-38';
+    $('#longitude').value = '69';
+    $('#save-profil').dispatchEvent(new w.Event('click', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    verifier(
+      'Position hors Côte d\'Ivoire refusée',
+      !appels.some((a) => a.url.includes('/pharmacie/ajouterPharmacie')),
+      JSON.stringify(appels.map((a) => a.url))
+    );
+
     $('#latitude').value = '5.359951';
     $('#longitude').value = '-4.008256';
     $('#save-profil').dispatchEvent(new w.Event('click', { bubbles: true }));

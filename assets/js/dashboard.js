@@ -94,7 +94,10 @@
 
     fermerSidebar();
 
-    if (vue === 'profil') renderProfil();
+    if (vue === 'profil') {
+      renderProfil();
+      tenterLocalisationAutomatique();
+    }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -238,6 +241,7 @@
       }
 
       renderAssurances();
+      majPositionSaisie();
       return;
     }
 
@@ -248,6 +252,7 @@
     $('#email').value = p.email_pharmacie || '';
     $('#latitude').value = coordonneeAffichable(p.latitude);
     $('#longitude').value = coordonneeAffichable(p.longitude);
+    majPositionSaisie();
 
     const preview = $('#photo-preview');
     const placeholder = $('#photo-placeholder');
@@ -423,60 +428,117 @@
     return String(nombre);
   }
 
-  /* Renvoie null si aucun GPS n'est saisi, false si la saisie est incomplète ou
-     invalide, sinon les deux valeurs à transmettre. */
-  function coordonneesSaisies() {
-    const latitude = $('#latitude').value.trim();
-    const longitude = $('#longitude').value.trim();
-    if (!latitude && !longitude) return null;
-    if (!latitude || !longitude) return false;
+  let localisationEnCours = null;
+  let localisationRefusee = false;
 
-    const lat = Number(latitude);
-    const lon = Number(longitude);
-    if (
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lon) ||
-      lat < -90 ||
-      lat > 90 ||
-      lon < -180 ||
-      lon > 180
-    ) {
-      return false;
-    }
-    return { latitude, longitude };
+  function analyserPosition() {
+    return Localisation.analyser($('#latitude').value.trim(), $('#longitude').value.trim());
   }
 
-  function ajouterCoordonnees(form, coordonnees, defautZero) {
-    if (coordonnees) {
-      form.append('latitudePharmacie', coordonnees.latitude);
-      form.append('longitudePharmacie', coordonnees.longitude);
-    } else if (defautZero) {
-      form.append('latitudePharmacie', '0');
-      form.append('longitudePharmacie', '0');
+  function majLienPosition(position) {
+    const lien = $('#lien-position');
+    if (!lien) return;
+    if (position && position.statut === 'ok') {
+      lien.href = Localisation.lienGoogleMaps(position.latitude, position.longitude);
+      lien.hidden = false;
+    } else {
+      lien.hidden = true;
+      lien.removeAttribute('href');
     }
   }
 
-  function remplirPositionActuelle() {
-    if (!navigator.geolocation) {
-      Toast.error("La géolocalisation n'est pas disponible sur ce navigateur.");
-      return;
+  function majStatutPosition(texte, estErreur) {
+    const statut = $('#position-statut');
+    if (!statut) return;
+    statut.textContent = texte;
+    statut.classList.toggle('text-red-600', Boolean(estErreur));
+    statut.classList.toggle('text-slate-500', !estErreur);
+  }
+
+  function majPositionSaisie() {
+    const position = analyserPosition();
+    if (position.statut === 'ok') {
+      majStatutPosition(
+        `Position : ${Localisation.formater(position.latitude)}, ${Localisation.formater(position.longitude)}. Vérifiez qu'elle correspond à la pharmacie.`,
+        false
+      );
+    } else if (position.statut === 'vide') {
+      majStatutPosition('Position de la pharmacie — récupérée automatiquement depuis votre appareil.', false);
+    } else {
+      majStatutPosition(position.message, true);
     }
+    majLienPosition(position);
+    return position;
+  }
+
+  function ajouterCoordonnees(form, position) {
+    form.append('latitudePharmacie', Localisation.formater(position.latitude));
+    form.append('longitudePharmacie', Localisation.formater(position.longitude));
+  }
+
+  function remplirPositionActuelle(options = {}) {
+    if (localisationEnCours) return localisationEnCours;
 
     const bouton = $('#btn-position');
-    bouton.disabled = true;
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        $('#latitude').value = position.coords.latitude.toFixed(6);
-        $('#longitude').value = position.coords.longitude.toFixed(6);
-        bouton.disabled = false;
-        Toast.success('Position récupérée. Enregistrez pour la publier.');
-      },
-      () => {
-        bouton.disabled = false;
-        Toast.error('Impossible de récupérer votre position. Saisissez les coordonnées manuellement.');
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-    );
+    if (bouton) bouton.disabled = true;
+    majStatutPosition('Recherche de votre position...', false);
+
+    localisationEnCours = Localisation.positionActuelle()
+      .then((position) => {
+        $('#latitude').value = Localisation.formater(position.latitude);
+        $('#longitude').value = Localisation.formater(position.longitude);
+        localisationRefusee = false;
+        const analyse = majPositionSaisie();
+        if (analyse.statut === 'ok') {
+          if (!options.silencieux) {
+            Toast.success('Position récupérée. Vérifiez qu\'elle correspond à la pharmacie, puis enregistrez.');
+          }
+        } else if (!options.silencieux) {
+          Toast.error(analyse.message);
+        }
+        return analyse;
+      })
+      .catch((err) => {
+        localisationRefusee = true;
+        majStatutPosition(err.message, true);
+        majLienPosition(null);
+        if (!options.silencieux) Toast.error(err.message);
+        throw err;
+      })
+      .finally(() => {
+        localisationEnCours = null;
+        if (bouton) bouton.disabled = false;
+      });
+
+    return localisationEnCours;
+  }
+
+  function tenterLocalisationAutomatique() {
+    if (localisationEnCours || localisationRefusee) return;
+    const position = analyserPosition();
+    if (position.statut === 'ok') {
+      majPositionSaisie();
+      return;
+    }
+    if (position.statut === 'incomplet' || position.statut === 'invalide') return;
+    remplirPositionActuelle({ silencieux: true }).catch(() => {});
+  }
+
+  async function assurerPosition() {
+    let position = analyserPosition();
+    if (position.statut === 'vide' && !localisationRefusee) {
+      try {
+        await remplirPositionActuelle({ silencieux: true });
+      } catch (err) {
+        // Le message est affiché dans le statut de localisation.
+      }
+      position = analyserPosition();
+    }
+    if (position.statut !== 'ok') {
+      Toast.error(position.message);
+      return null;
+    }
+    return position;
   }
 
   async function enregistrerProfil() {
@@ -511,11 +573,8 @@
       (input) => input.value
     );
 
-    const coordonnees = coordonneesSaisies();
-    if (coordonnees === false) {
-      Toast.error('Renseignez une latitude et une longitude valides (ou laissez les deux champs vides).');
-      return;
-    }
+    const coordonnees = await assurerPosition();
+    if (!coordonnees) return;
 
     const dimancheActif = $('#ouvert-dimanche').checked;
     const form = new FormData();
@@ -538,7 +597,7 @@
       construireHoraire($('#h-dim-ouverture').value, $('#h-dim-fermeture').value, dimancheActif)
     );
     form.append('liste_assurance_accepte', JSON.stringify(assurances));
-    ajouterCoordonnees(form, coordonnees, false);
+    ajouterCoordonnees(form, coordonnees);
     if (state.photoSelectionnee) form.append('photo', state.photoSelectionnee);
 
     const bouton = $('#save-profil');
@@ -579,11 +638,8 @@
     const assurances = $$('#assurances-list input[name="assurance"]:checked').map(
       (input) => input.value
     );
-    const coordonnees = coordonneesSaisies();
-    if (coordonnees === false) {
-      Toast.error('Renseignez une latitude et une longitude valides (ou laissez les deux champs vides).');
-      return;
-    }
+    const coordonnees = await assurerPosition();
+    if (!coordonnees) return;
     const dimancheActif = $('#ouvert-dimanche').checked;
 
     const form = new FormData();
@@ -606,7 +662,7 @@
       construireHoraire($('#h-dim-ouverture').value, $('#h-dim-fermeture').value, dimancheActif)
     );
     form.append('liste_assurance_accepte', JSON.stringify(assurances));
-    ajouterCoordonnees(form, coordonnees, true);
+    ajouterCoordonnees(form, coordonnees);
     if (state.photoSelectionnee) form.append('photo', state.photoSelectionnee);
 
     const bouton = $('#save-profil');
@@ -731,7 +787,17 @@
       $('#photo-upload').hidden = false;
     });
     $('#photo-upload').addEventListener('click', publierPhoto);
-    $('#btn-position').addEventListener('click', remplirPositionActuelle);
+    $('#btn-position').addEventListener('click', () => {
+      remplirPositionActuelle().catch(() => {});
+    });
+
+    ['latitude', 'longitude'].forEach((id) => {
+      const champ = $('#' + id);
+      if (!champ) return;
+      champ.addEventListener('input', () => {
+        majPositionSaisie();
+      });
+    });
 
     window.addEventListener('hashchange', () => {
       naviguer(window.location.hash);

@@ -157,6 +157,24 @@ navigateur ── /api/... ──▶ router.php (dev) ou .htaccess (prod)
 | Statut de garde        | PUT     | `/pharmacie/modifierstatutgarde`       |
 | Liste des assurances   | GET     | `/assurance`                           |
 
+## Localisation des pharmacies
+
+- `assets/js/localisation.js` centralise la validation (zone Côte d'Ivoire :
+  latitude 4–11, longitude -9 à -2), le rejet des coordonnées vides, `(0,0)`,
+  hors zone ou inversées, et la récupération de la position de l'appareil.
+- Inscription (étape 3) et création/modification dans le tableau de bord : la
+  position est récupérée automatiquement depuis l'appareil (téléphone ou
+  ordinateur) dès l'arrivée sur l'étape/le profil si les champs sont vides, avec
+  bouton « Utiliser ma position actuelle » et lien de vérification Google Maps.
+- La position est obligatoire : sans coordonnées valides en Côte d'Ivoire,
+  l'enregistrement est bloqué côté PWA avant l'appel API.
+- Changement cassant côté API : `POST /pharmacie/ajouterPharmacie` exige
+  désormais `latitudePharmacie` et `longitudePharmacie` valides en Côte d'Ivoire
+  (sinon `400`) ; `PUT /pharmacie/modifierpharmacie` valide les coordonnées si
+  elles sont fournies (les deux à la fois).
+- Cache PWA : `CACHE_NAME` porté à `gopharma-v13` (ajout de
+  `assets/js/localisation.js` et mise à jour des pages).
+
 ## Base de données
 
 `php scripts/maj-base.php` (ou `npm run db:maj`) vérifie la connexion à la base

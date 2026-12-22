@@ -213,7 +213,7 @@ require_once __DIR__ . '/config/app.php';
 
             <div>
               <div class="flex items-center justify-between gap-3">
-                <span class="label">Localisation GPS <span class="font-normal text-slate-400">(facultatif)</span></span>
+                <span class="label">Localisation GPS <span class="font-normal text-slate-400">(obligatoire)</span></span>
                 <button id="btn-position" type="button" class="text-xs font-semibold text-brand-700 hover:text-brand-800">
                   Utiliser ma position actuelle
                 </button>
@@ -229,7 +229,11 @@ require_once __DIR__ . '/config/app.php';
                 </div>
               </div>
               <p class="mt-1.5 hidden text-xs font-medium text-red-600" data-error-for="coordonnees"></p>
-              <p class="mt-1.5 text-xs text-slate-400">Aide les patients à vous localiser sur la carte.</p>
+              <p id="position-statut" class="mt-1.5 text-xs text-slate-500" aria-live="polite">Position récupérée automatiquement depuis votre appareil.</p>
+              <p class="mt-1 text-xs text-slate-400">
+                Aide les patients à vous localiser sur la carte.
+                <a id="lien-position" class="font-semibold text-brand-700 hover:text-brand-800" href="#" target="_blank" rel="noopener" hidden>Vérifier sur Google Maps</a>
+              </p>
             </div>
 
             <div class="grid gap-5 sm:grid-cols-3">
@@ -305,6 +309,7 @@ require_once __DIR__ . '/config/app.php';
   <script src="assets/js/config.js"></script>
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/api.js"></script>
+  <script src="assets/js/localisation.js"></script>
   <script src="assets/js/inscription.js"></script>
   <script src="assets/js/pwa.js"></script>
 </body>

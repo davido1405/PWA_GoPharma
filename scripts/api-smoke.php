@@ -197,8 +197,8 @@ try {
             'horaires_samedi'       => '08:00 - 14:00',
             'horaires_dimanche'     => 'Fermée',
             'liste_assurance_accepte' => json_encode(['CNPS']),
-            'latitudePharmacie'     => '0',
-            'longitudePharmacie'    => '0',
+            'latitudePharmacie'     => '5.359951',
+            'longitudePharmacie'    => '-4.008256',
         ]);
         $pharmacieTest = $r['json']['data'] ?? null;
         verifier('Création de la pharmacie (inscription étape 3)',
