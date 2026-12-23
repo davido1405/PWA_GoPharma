@@ -6,7 +6,8 @@
  *
  * Les fonctionnalités Annonces et Statistiques ont été retirées : aucune vue,
  * aucun index ni aucune table supplémentaire ne sont créés par ce script.
- * Il vérifie simplement la connexion à la base et affiche son bilan.
+ * Il vérifie la connexion à la base, affiche son bilan et signale les
+ * prérequis manquants de la migration API (`npm run db:migrer`).
  */
 
 declare(strict_types=1);
@@ -30,6 +31,15 @@ function table_existe(PDO $pdo, string $table): bool
         'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ? AND table_name = ?'
     );
     $stmt->execute([BDD_NOM, $table]);
+    return (bool) $stmt->fetchColumn();
+}
+
+function colonne_existe(PDO $pdo, string $table, string $colonne): bool
+{
+    $stmt = $pdo->prepare(
+        'SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = ? AND table_name = ? AND column_name = ?'
+    );
+    $stmt->execute([BDD_NOM, $table, $colonne]);
     return (bool) $stmt->fetchColumn();
 }
 
@@ -60,7 +70,29 @@ try {
     }
     echo str_repeat('-', 60) . "\n";
     echo "Tables : $nbTables | Vues : $nbVues\n";
-    echo "Aucune migration de schéma requise (annonces et statistiques retirées).\n";
+
+    /* Prérequis schéma de l'API (migration idempotente db:migrer) -------- */
+    $manquants = [];
+    if (!table_existe($pdo, 'newsletter')) {
+        $manquants[] = 'table `newsletter` (abonnements mobile -> pharmacie)';
+    }
+    if (!colonne_existe($pdo, 'utilisateurs', 'fcm_tokens')) {
+        $manquants[] = 'colonne `utilisateurs.fcm_tokens` (notifications push)';
+    }
+    if (!table_existe($pdo, 'jetons_revoques')) {
+        $manquants[] = 'table `jetons_revoques` (refresh tokens révoqués)';
+    }
+
+    if ($manquants !== []) {
+        echo "Migration de schéma requise :\n";
+        foreach ($manquants as $manquant) {
+            echo ' - ' . $manquant . "\n";
+        }
+        echo "Exécutez `npm run db:migrer` dans le dépôt APIAssureAppCI (sans perte de données).\n";
+        exit(1);
+    }
+
+    echo "Schéma API à jour (newsletter, utilisateurs.fcm_tokens, jetons_revoques).\n";
     exit(0);
 } catch (Throwable $e) {
     fwrite(STDERR, 'ERREUR : ' . $e->getMessage() . "\n");
