@@ -1,0 +1,68 @@
+name: CI PWA
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests PWA (Node 20, PHP 8.2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js 20 (version du Dockerfile)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Installer PHP 8.2 (version du Dockerfile)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: mbstring, curl
+          coverage: none
+
+      - name: Installer les dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Démarrer le serveur PHP en arrière-plan
+        run: |
+          php -S localhost:8080 router.php > /tmp/php-server.log 2>&1 &
+          echo $! > /tmp/php-server.pid
+
+      - name: Attendre que le serveur réponde
+        run: |
+          for tentative in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://localhost:8080/index.php; then
+              echo "Serveur PHP prêt."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Le serveur PHP n'a pas répondu dans le délai imparti."
+          cat /tmp/php-server.log
+          exit 1
+
+      - name: Lancer les tests
+        run: npm test
+
+      - name: Afficher les journaux du serveur PHP en cas d'échec
+        if: failure()
+        run: cat /tmp/php-server.log || true
+
+  docker:
+    name: Construction de l'image Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Construire l'image Docker
+        run: docker build --tag pwa-gopharma:ci .
