@@ -30,6 +30,8 @@
   let coords = null;
   let pharmaciesCourantes = [];
   let toutesPharmacies = [];
+  let assurancesReference = [];
+  let promesseAssurances = null;
 
   function escapeHtml(valeur) {
     return String(valeur === null || valeur === undefined ? '' : valeur)
@@ -37,6 +39,61 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function extraireTableau(payload) {
+    let donnees = (payload && (payload.data || payload)) || [];
+    if (!Array.isArray(donnees) && donnees && typeof donnees === 'object') {
+      for (const cle of ['pharmacies', 'assurances', 'items', 'resultats', 'results', 'list']) {
+        if (Array.isArray(donnees[cle])) {
+          donnees = donnees[cle];
+          break;
+        }
+      }
+    }
+    return Array.isArray(donnees) ? donnees : [];
+  }
+
+  function fusionnerAssurances(listes) {
+    const parCle = new Map();
+    listes.forEach(function (liste) {
+      liste.forEach(function (nom) {
+        const propre = String(nom || '').trim();
+        if (!propre || propre.toLowerCase() === 'aucune assurance') return;
+        const cle = propre.toLowerCase();
+        if (!parCle.has(cle)) parCle.set(cle, propre);
+      });
+    });
+    return Array.from(parCle.values()).sort(function (a, b) {
+      return a.localeCompare(b, 'fr', { sensitivity: 'base' });
+    });
+  }
+
+  /* Charge la liste de référence des assurances actives (même endpoint que
+     l'inscription et le tableau de bord). Sans cela, le filtre ne proposait
+     que les assurances déjà rattachées à au moins une pharmacie. */
+  function chargerAssurancesReference() {
+    if (promesseAssurances) return promesseAssurances;
+    promesseAssurances = fetch(buildUrl('/assurance'), { headers: { Accept: 'application/json' } })
+      .then(function (response) {
+        if (!response.ok) throw new Error('Erreur ' + response.status);
+        return response.text();
+      })
+      .then(function (texte) {
+        let payload = null;
+        if (texte) {
+          try { payload = JSON.parse(texte); } catch (e) { payload = null; }
+        }
+        assurancesReference = extraireTableau(payload)
+          .map(function (a) { return a && typeof a === 'object' ? a.nom_assurance : a; });
+        peuplerFiltres();
+        return assurancesReference;
+      })
+      .catch(function () {
+        promesseAssurances = null;
+        return assurancesReference;
+      });
+    return promesseAssurances;
   }
 
   /* L'API expose le statut de garde sous « statut_garde » (0/1) ; « est_de_garde »
@@ -151,16 +208,8 @@
       if (!response.ok) {
         throw new Error((payload && payload.message) || ('Erreur ' + response.status));
       }
-      let donnees = (payload && (payload.data || payload)) || [];
-      if (!Array.isArray(donnees) && donnees && typeof donnees === 'object') {
-        for (const cle of ['pharmacies', 'items', 'resultats', 'results', 'list']) {
-          if (Array.isArray(donnees[cle])) {
-            donnees = donnees[cle];
-            break;
-          }
-        }
-      }
-      toutesPharmacies = Array.isArray(donnees) ? donnees : [];
+      const donnees = extraireTableau(payload);
+      toutesPharmacies = donnees;
       peuplerFiltres();
       appliquerFiltres();
       if (statut) statut.textContent = pharmaciesCourantes.length + ' pharmacie(s) trouvée(s).';
@@ -181,11 +230,12 @@
     if (!selectVille || !selectAssurance) return;
 
     const villes = Array.from(new Set(toutesPharmacies.map(function (p) { return p.nom_ville || ''; }).filter(Boolean))).sort();
-    const assurances = Array.from(new Set(
+    const assurances = fusionnerAssurances([
+      assurancesReference,
       toutesPharmacies.flatMap(function (p) {
         return String(p.assurances_acceptees || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
       })
-    )).sort();
+    ]);
 
     const villeActive = selectVille.value;
     const assuranceActive = selectAssurance.value;
@@ -341,6 +391,7 @@
     }
     const fermer = document.getElementById('details-close');
     if (fermer) fermer.addEventListener('click', fermerDetails);
+    chargerAssurancesReference();
     charger().then(function () {
       const params = new URLSearchParams(window.location.search);
       const code = params.get('pharmacie');

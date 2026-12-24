@@ -11,7 +11,7 @@
     "dev:8081": "php -S localhost:8081 router.php",
     "db:maj": "php scripts/maj-base.php",
     "check": "node scripts/check-ids.js && node scripts/check-links.js",
-    "test": "node scripts/check-ids.js && node scripts/check-links.js && node scripts/smoke-landing.js && node scripts/smoke-connexion.js && node scripts/smoke-inscription.js && node scripts/smoke-creation.js && node scripts/smoke-dashboard.js",
+    "test": "node scripts/check-ids.js && node scripts/check-links.js && node scripts/smoke-landing.js && node scripts/smoke-connexion.js && node scripts/smoke-inscription.js && node scripts/smoke-creation.js && node scripts/smoke-dashboard.js && node scripts/smoke-pharmacies.js",
     "test:api": "php scripts/api-smoke.php"
   },
   "devDependencies": {
