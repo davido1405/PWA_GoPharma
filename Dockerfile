@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # --- Étape 1 : build des assets Tailwind (aucun outil Node dans l'image finale)
-FROM node:20-alpine AS build
+FROM node:26-alpine AS build
 
 WORKDIR /app
 
@@ -16,7 +16,7 @@ COPY *.php sw.js manifest.webmanifest ./
 RUN npm run build
 
 # --- Étape 2 : exécution PHP, utilisateur non-root, sans Node ni node_modules
-FROM php:8.2-cli AS runtime
+FROM php:8.4-cli AS runtime
 
 WORKDIR /app
 

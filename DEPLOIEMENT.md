@@ -27,7 +27,7 @@ Remarques :
 
 ## 2. Préproduction
 
-1. Vérifier que la CI est verte sur le commit à déployer (Node 20/PHP 8.2 du
+1. Vérifier que la CI est verte sur le commit à déployer (Node 26/PHP 8.4 du
    `Dockerfile`, `npm ci`, serveur `php -S localhost:8080 router.php`, `npm test`
    et `docker build`).
 2. Construire l'image localement ou dans la CI :
