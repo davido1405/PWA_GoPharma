@@ -30,7 +30,9 @@
   let coords = null;
   let pharmaciesCourantes = [];
   let toutesPharmacies = [];
+  let villesReference = [];
   let assurancesReference = [];
+  let assurancesPharmaciesReference = [];
   let promesseAssurances = null;
 
   function escapeHtml(valeur) {
@@ -54,12 +56,12 @@
     return Array.isArray(donnees) ? donnees : [];
   }
 
-  function fusionnerAssurances(listes) {
+  function fusionnerValeurs(listes, exclure) {
     const parCle = new Map();
     listes.forEach(function (liste) {
-      liste.forEach(function (nom) {
-        const propre = String(nom || '').trim();
-        if (!propre || propre.toLowerCase() === 'aucune assurance') return;
+      liste.forEach(function (valeur) {
+        const propre = String(valeur || '').trim();
+        if (!propre || (exclure && exclure(propre))) return;
         const cle = propre.toLowerCase();
         if (!parCle.has(cle)) parCle.set(cle, propre);
       });
@@ -67,6 +69,14 @@
     return Array.from(parCle.values()).sort(function (a, b) {
       return a.localeCompare(b, 'fr', { sensitivity: 'base' });
     });
+  }
+
+  function estAucuneAssurance(nom) {
+    return nom.toLowerCase() === 'aucune assurance';
+  }
+
+  function fusionnerAssurances(listes) {
+    return fusionnerValeurs(listes, estAucuneAssurance);
   }
 
   /* Charge la liste de référence des assurances actives (même endpoint que
@@ -229,13 +239,21 @@
     const selectAssurance = document.getElementById('filtre-assurance');
     if (!selectVille || !selectAssurance) return;
 
-    const villes = Array.from(new Set(toutesPharmacies.map(function (p) { return p.nom_ville || ''; }).filter(Boolean))).sort();
+    /* Les options restent stables pendant une recherche ou une géolocalisation :
+       elles sont construites à partir de la liste non filtrée puis fusionnées. */
+    const villes = fusionnerValeurs([
+      villesReference,
+      toutesPharmacies.map(function (p) { return p.nom_ville || ''; })
+    ]);
+    villesReference = villes;
     const assurances = fusionnerAssurances([
       assurancesReference,
+      assurancesPharmaciesReference,
       toutesPharmacies.flatMap(function (p) {
         return String(p.assurances_acceptees || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
       })
     ]);
+    assurancesPharmaciesReference = assurances;
 
     const villeActive = selectVille.value;
     const assuranceActive = selectAssurance.value;
@@ -257,7 +275,7 @@
         if (!haystack.includes(terme)) return false;
       }
       if (gardeSeulement && !estDeGarde(p)) return false;
-      if (ville && String(p.nom_ville || '') !== ville) return false;
+      if (ville && String(p.nom_ville || '').trim().toLowerCase() !== ville.trim().toLowerCase()) return false;
       if (assurance && !String(p.assurances_acceptees || '').toLowerCase().includes(String(assurance).toLowerCase())) return false;
       return true;
     });

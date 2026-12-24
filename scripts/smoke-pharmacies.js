@@ -1,4 +1,4 @@
-/* Test de fumée : page annuaire des pharmacies (filtres et liste d'assurances). */
+/* Test de fumée : page annuaire des pharmacies (filtres ville et assurances). */
 const { VirtualConsole } = require('jsdom');
 const { chargerPage } = require('./charger-page');
 
@@ -9,19 +9,32 @@ const ASSURANCES = [
   { id_assurance: 4, nom_assurance: 'Aucune assurance' },
 ];
 
-const PHARMACIE = {
-  code_pharmacie: 'PHARM-TEST-00001',
-  nom_pharmacie: 'Pharmacie du Plateau',
-  adresse_fournit: 'Cocody, Angré',
-  nom_ville: 'Abidjan',
-  horaire_semaine: '08:00-20:00',
-  statut_garde: 0,
-  libelle_statut: 'Actif',
-  assurance_acceptees: null,
-  assurances_acceptees: 'AXA Côte d\'Ivoire, Assurance locale',
-  latitude: 5.3,
-  longitude: -4,
-};
+const PHARMACIES = [
+  {
+    code_pharmacie: 'PHARM-TEST-00001',
+    nom_pharmacie: 'Pharmacie du Plateau',
+    adresse_fournit: 'Cocody, Angré',
+    nom_ville: 'Abidjan',
+    horaire_semaine: '08:00-20:00',
+    statut_garde: 0,
+    libelle_statut: 'Actif',
+    assurances_acceptees: 'AXA Côte d\'Ivoire, Assurance locale',
+    latitude: 5.3,
+    longitude: -4,
+  },
+  {
+    code_pharmacie: 'PHARM-TEST-00002',
+    nom_pharmacie: 'Pharmacie de Bouaké',
+    adresse_fournit: 'Avenue Houphouët-Boigny',
+    nom_ville: 'Bouaké',
+    horaire_semaine: '08:00-19:00',
+    statut_garde: 0,
+    libelle_statut: 'Actif',
+    assurances_acceptees: 'CNPS',
+    latitude: 7.69,
+    longitude: -5.03,
+  },
+];
 
 function reponse(data) {
   return {
@@ -63,7 +76,16 @@ function attendre(condition, timeout = 20000) {
       window.fetch = async (url) => {
         const cible = typeof url === 'string' ? url : url.toString();
         appelsApi.push(cible);
-        if (cible.includes('/pharmacie/rechercher')) return reponse([PHARMACIE]);
+        if (cible.includes('/pharmacie/rechercher')) {
+          const parametres = new URL(cible).searchParams;
+          const terme = (parametres.get('terme_saisi') || '').toLowerCase();
+          const resultats = terme
+            ? PHARMACIES.filter((p) =>
+                `${p.nom_pharmacie} ${p.adresse_fournit} ${p.nom_ville} ${p.assurances_acceptees}`
+                  .toLowerCase().includes(terme))
+            : PHARMACIES;
+          return reponse(resultats);
+        }
         if (cible.includes('/assurance')) return reponse(ASSURANCES);
         return {
           ok: false,
@@ -77,12 +99,13 @@ function attendre(condition, timeout = 20000) {
 
   const w = dom.window;
   const $ = (sel) => w.document.querySelector(sel);
+  const nb = (sel) => w.document.querySelectorAll(sel).length;
   const options = (sel) => Array.from(w.document.querySelectorAll(sel)).map((o) => o.textContent.trim());
   const controles = [];
   const verifier = (libelle, ok, detail = '') => controles.push({ libelle, ok, detail });
 
   try {
-    await attendre(() => w.document.querySelectorAll('#pharmacies-list article').length === 1);
+    await attendre(() => nb('#pharmacies-list article') === PHARMACIES.length);
     await attendre(() => options('#filtre-assurance option').length >= 5);
 
     const assurancesAffichees = options('#filtre-assurance option');
@@ -96,19 +119,59 @@ function attendre(condition, timeout = 20000) {
       !assurancesAffichees.some((nom) => nom.toLowerCase() === 'aucune assurance'),
       assurancesAffichees.join(', '));
 
-    const select = $('#filtre-assurance');
-    select.value = 'NSIA Assurances';
-    select.dispatchEvent(new w.Event('change', { bubbles: true }));
+    const selectAssurance = $('#filtre-assurance');
+    selectAssurance.value = 'NSIA Assurances';
+    selectAssurance.dispatchEvent(new w.Event('change', { bubbles: true }));
     verifier('Assurance sans pharmacie : état vide propre',
-      w.document.querySelectorAll('#pharmacies-list article').length === 0 &&
+      nb('#pharmacies-list article') === 0 &&
       /Aucune pharmacie trouvée/.test($('#pharmacies-list').textContent),
       $('#pharmacies-list').textContent.trim().slice(0, 80));
 
-    select.value = 'AXA Côte d\'Ivoire';
-    select.dispatchEvent(new w.Event('change', { bubbles: true }));
+    selectAssurance.value = 'AXA Côte d\'Ivoire';
+    selectAssurance.dispatchEvent(new w.Event('change', { bubbles: true }));
     verifier('Assurance acceptée : filtre la liste correctement',
-      w.document.querySelectorAll('#pharmacies-list article').length === 1,
-      String(w.document.querySelectorAll('#pharmacies-list article').length));
+      nb('#pharmacies-list article') === 1,
+      String(nb('#pharmacies-list article')));
+
+    selectAssurance.value = '';
+    selectAssurance.dispatchEvent(new w.Event('change', { bubbles: true }));
+
+    const selectVille = $('#filtre-ville');
+    const villesInitiales = options('#filtre-ville option');
+    verifier('Toutes les villes des pharmacies sont proposées',
+      ['Toutes les villes', 'Abidjan', 'Bouaké'].every((nom) => villesInitiales.includes(nom)),
+      villesInitiales.join(', '));
+
+    selectVille.value = 'Bouaké';
+    selectVille.dispatchEvent(new w.Event('change', { bubbles: true }));
+    verifier('Filtre ville : seules les pharmacies de la ville s\'affichent',
+      nb('#pharmacies-list article') === 1 &&
+      $('#pharmacies-list article').textContent.includes('Pharmacie de Bouaké'),
+      $('#pharmacies-list').textContent.trim().slice(0, 80));
+
+    const champRecherche = $('#pharmacies-search');
+    champRecherche.value = 'Plateau';
+    champRecherche.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await attendre(() => appelsApi.some((u) => u.includes('terme_saisi=Plateau')));
+    await attendre(() => nb('#pharmacies-list .skeleton') === 0);
+
+    const villesApresRecherche = options('#filtre-ville option');
+    verifier('Les villes restent toutes proposées après une recherche',
+      ['Toutes les villes', 'Abidjan', 'Bouaké'].every((nom) => villesApresRecherche.includes(nom)),
+      villesApresRecherche.join(', '));
+    verifier('La ville sélectionnée est conservée après une recherche',
+      selectVille.value === 'Bouaké', selectVille.value);
+    verifier('Recherche + ville sans résultat : état vide propre',
+      nb('#pharmacies-list article') === 0 &&
+      /Aucune pharmacie trouvée/.test($('#pharmacies-list').textContent),
+      $('#pharmacies-list').textContent.trim().slice(0, 80));
+
+    $('#pharmacies-reset').click();
+    await attendre(() => nb('#pharmacies-list article') === PHARMACIES.length);
+    verifier('Réinitialiser restaure la liste et les villes',
+      nb('#pharmacies-list article') === PHARMACIES.length &&
+      options('#filtre-ville option').includes('Bouaké'),
+      String(nb('#pharmacies-list article')));
 
     verifier('Aucune erreur JS', erreurs.length === 0, erreurs.join(' | '));
   } catch (e) {
