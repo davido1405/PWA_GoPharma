@@ -222,12 +222,13 @@ require_once __DIR__ . '/config/app.php';
               <div class="flex flex-wrap gap-3">
                 <label class="btn-accent cursor-pointer">
                   Choisir une photo
-                  <input id="photo-input" type="file" accept="image/*" class="hidden" />
+                  <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
                 </label>
                 <button id="photo-upload" type="button" class="btn-ghost" hidden>Publier la photo</button>
               </div>
             </div>
-            <p class="mt-3 text-xs text-slate-400">Formats acceptés : JPG, PNG. Taille maximale recommandée : 2 Mo.</p>
+            <p id="photo-error" class="mt-3 hidden text-xs font-medium text-red-600"></p>
+            <p class="mt-3 text-xs text-slate-400">Formats acceptés : JPG, PNG ou WEBP. Taille maximale : 5 Mo.</p>
           </div>
         </div>
 

@@ -40,7 +40,7 @@ RewriteRule ^([^/]+)/?$ $1.php [L]
   Header setifempty Referrer-Policy "strict-origin-when-cross-origin"
   Header setifempty Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
   Header setifempty Cross-Origin-Opener-Policy "same-origin"
-  Header setifempty Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://res.cloudinary.com; connect-src 'self' http://localhost:4000 https://apiassureappci-production-7708.up.railway.app; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  Header setifempty Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://res.cloudinary.com; connect-src 'self' http://localhost:4000 https://apiassureappci-production-7708.up.railway.app; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
   Header setifempty Strict-Transport-Security "max-age=31536000; includeSubDomains"
   # Le service worker doit être revalidé : sinon le navigateur peut garder
   # l'ancienne version en cache HTTP et ne jamais détecter la mise à jour.

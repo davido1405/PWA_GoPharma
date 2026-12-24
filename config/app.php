@@ -204,7 +204,7 @@ function entetes_securite(): array
         "script-src 'self'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' data: https://fonts.gstatic.com",
-        "img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://res.cloudinary.com",
+        "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://res.cloudinary.com",
         "connect-src 'self' " . $apiOrigine,
         "manifest-src 'self'",
         "worker-src 'self'",

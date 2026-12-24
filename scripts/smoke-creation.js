@@ -116,6 +116,8 @@ function attendre(condition, timeout = 20000) {
       };
       window.scrollTo = () => {};
       window.HTMLElement.prototype.scrollIntoView = () => {};
+      window.URL.createObjectURL = () => 'blob:photo-test';
+      window.URL.revokeObjectURL = () => {};
 
       Object.defineProperty(window.navigator, 'geolocation', {
         configurable: true,
@@ -180,6 +182,14 @@ function attendre(condition, timeout = 20000) {
     $('#nom-pharmacie').value = 'Pharmacie du Plateau';
     $('#email').value = 'contact@plateau.ci';
 
+    // Photo en mode création : aperçu affiché, pas de bouton de publication
+    // séparé (la photo part avec « Créer ma pharmacie »).
+    const fichierPhoto = new w.File(['image'], 'devanture.png', { type: 'image/png' });
+    Object.defineProperty($('#photo-input'), 'files', { value: [fichierPhoto], configurable: true });
+    $('#photo-input').dispatchEvent(new w.Event('change', { bubbles: true }));
+    verifier('Aperçu photo affiché en création', visible('#photo-preview'));
+    verifier('Bouton Publier la photo masqué en création', $('#photo-upload').hidden === true);
+
     // Position aberrante refusée avant l'appel API.
     $('#latitude').value = '-38';
     $('#longitude').value = '69';
@@ -214,6 +224,7 @@ function attendre(condition, timeout = 20000) {
       corps.get('latitudePharmacie') === '5.359951' && corps.get('longitudePharmacie') === '-4.008256',
       `${corps.get('latitudePharmacie')} / ${corps.get('longitudePharmacie')}`
     );
+    verifier('Photo transmise à la création', Boolean(corps.get('photo')));
 
     // ---- Après création : le mode création disparaît ----
     await attendre(() => $('#save-profil-label').textContent === 'Enregistrer les modifications');

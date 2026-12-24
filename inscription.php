@@ -264,7 +264,7 @@ require_once __DIR__ . '/config/app.php';
               <label for="photo" class="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 text-sm text-slate-500 hover:border-brand-500 hover:text-brand-700">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 19.5h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z"/></svg>
                 <span id="photo-label">JPEG, PNG ou WEBP — 5 Mo maximum</span>
-                <input id="photo" name="photo" type="file" accept="image/*" class="hidden" />
+                <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
               </label>
               <p id="photo-error" class="mt-1.5 hidden text-xs font-medium text-red-600"></p>
               <div id="photo-preview" class="mt-3 hidden items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">

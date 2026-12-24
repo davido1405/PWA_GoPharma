@@ -20,8 +20,10 @@
          coordonnées (Côte d'Ivoire, lat/lon non inversées).
    v14 : CSP stricte (configuration via meta, Leaflet auto-hébergé) et
          révocation du refresh token à la déconnexion.
-   v15 : purge du cache des réponses API à la déconnexion. */
-const CACHE_NAME = 'gopharma-v15';
+   v15 : purge du cache des réponses API à la déconnexion.
+   v16 : photo de la pharmacie (validation, compression, aperçu blob autorisé
+         par la CSP), filtres assurances et villes. */
+const CACHE_NAME = 'gopharma-v16';
 const DATA_CACHE = 'gopharma-data-v1';
 const ASSETS = [
   '/',

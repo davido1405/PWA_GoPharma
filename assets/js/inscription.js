@@ -165,54 +165,6 @@
     remplirPositionActuelle({ silencieux: true }).catch(() => {});
   }
 
-  /* -------------------------------- Photo --------------------------------- */
-
-  const TAILLE_MAX_PHOTO = 5 * 1024 * 1024; // 5 Mo
-  const DIMENSION_MAX_PHOTO = 1600; // px (côté le plus long)
-
-  function formaterTaille(octets) {
-    if (octets >= 1024 * 1024) return (octets / (1024 * 1024)).toFixed(1) + ' Mo';
-    return Math.max(1, Math.round(octets / 1024)) + ' Ko';
-  }
-
-  // Redimensionne et recompresse l'image côté navigateur (canvas) pour limiter
-  // le poids envoyé. En cas d'échec, le fichier d'origine est renvoyé tel quel.
-  function compresserImage(fichier, dimensionMax) {
-    return new Promise((resolve) => {
-      if (!/^image\//.test(fichier.type) || typeof document.createElement('canvas').getContext !== 'function') {
-        resolve(fichier);
-        return;
-      }
-      const image = new Image();
-      const url = URL.createObjectURL(fichier);
-      image.onload = () => {
-        try {
-          const ratio = Math.min(1, dimensionMax / Math.max(image.width, image.height));
-          const largeur = Math.max(1, Math.round(image.width * ratio));
-          const hauteur = Math.max(1, Math.round(image.height * ratio));
-          const canvas = document.createElement('canvas');
-          canvas.width = largeur;
-          canvas.height = hauteur;
-          canvas.getContext('2d').drawImage(image, 0, 0, largeur, hauteur);
-          canvas.toBlob(
-            (blob) => {
-              URL.revokeObjectURL(url);
-              if (!blob) { resolve(fichier); return; }
-              resolve(new File([blob], 'photo-pharmacie.jpg', { type: 'image/jpeg' }));
-            },
-            'image/jpeg',
-            0.8
-          );
-        } catch (err) {
-          URL.revokeObjectURL(url);
-          resolve(fichier);
-        }
-      };
-      image.onerror = () => { URL.revokeObjectURL(url); resolve(fichier); };
-      image.src = url;
-    });
-  }
-
   /* -------------------------------- Étapes -------------------------------- */
 
   function definirEtape(numero) {
@@ -413,7 +365,7 @@
 
     const photo = document.getElementById('photo');
     if (photo && photo.files && photo.files[0]) {
-      const compressee = await compresserImage(photo.files[0], DIMENSION_MAX_PHOTO);
+      const compressee = await Photo.compresser(photo.files[0]);
       formulaire.append('photo', compressee);
     }
 
@@ -485,15 +437,9 @@
       const fichier = champPhoto.files && champPhoto.files[0];
       if (!fichier) { reinitialiserPhoto(); return; }
 
-      if (!/^image\//.test(fichier.type)) {
-        afficherErreurPhoto('Choisissez un fichier image (JPEG, PNG ou WEBP).');
-        reinitialiserPhoto();
-        return;
-      }
-      if (fichier.size > TAILLE_MAX_PHOTO) {
-        afficherErreurPhoto(
-          'Fichier trop volumineux (' + formaterTaille(fichier.size) + '). La taille maximale est de 5 Mo.'
-        );
+      const controle = Photo.valider(fichier);
+      if (!controle.ok) {
+        afficherErreurPhoto(controle.message);
         reinitialiserPhoto();
         return;
       }
@@ -506,7 +452,7 @@
       if (photoApercuImg) photoApercuImg.src = apercuUrl;
       if (photoApercuNom) photoApercuNom.textContent = fichier.name;
       if (photoApercuTaille) {
-        photoApercuTaille.textContent = formaterTaille(fichier.size) + ' — compressée avant l\'envoi';
+        photoApercuTaille.textContent = Photo.formaterTaille(fichier.size) + ' — compressée avant l\'envoi';
       }
       if (photoApercu) { photoApercu.classList.remove('hidden'); photoApercu.classList.add('flex'); }
     });

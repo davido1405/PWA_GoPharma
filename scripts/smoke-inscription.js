@@ -53,6 +53,8 @@ async function scenario() {
       };
       window.scrollTo = () => {};
       window.HTMLElement.prototype.scrollIntoView = () => {};
+      window.URL.createObjectURL = () => 'blob:photo-test';
+      window.URL.revokeObjectURL = () => {};
 
       Object.defineProperty(window.navigator, 'geolocation', {
         configurable: true,
@@ -226,6 +228,26 @@ async function scenario() {
       $('[data-error-for="coordonnees"]').textContent
     );
 
+    // Photo : format non accepté (SVG) refusé côté client, puis photo PNG valide.
+    const photoInvalide = new w.File(['<svg></svg>'], 'logo.svg', { type: 'image/svg+xml' });
+    Object.defineProperty($('#photo'), 'files', { value: [photoInvalide], configurable: true });
+    $('#photo').dispatchEvent(new w.Event('change', { bubbles: true }));
+    verifier(
+      'Photo SVG refusée à l\'inscription',
+      !$('#photo-error').classList.contains('hidden') &&
+        /JPEG, PNG ou WEBP/i.test($('#photo-error').textContent) &&
+        $('#photo-preview').classList.contains('hidden'),
+      $('#photo-error').textContent
+    );
+
+    const photoValide = new w.File(['image'], 'devanture.png', { type: 'image/png' });
+    Object.defineProperty($('#photo'), 'files', { value: [photoValide], configurable: true });
+    $('#photo').dispatchEvent(new w.Event('change', { bubbles: true }));
+    verifier(
+      'Aperçu photo affiché à l\'inscription',
+      $('#photo-error').classList.contains('hidden') && !$('#photo-preview').classList.contains('hidden')
+    );
+
     $('#latitude').value = '5.359951';
     $('#longitude').value = '-4.008256';
     soumettre();
@@ -249,6 +271,7 @@ async function scenario() {
         appels.pharmacie.get('longitudePharmacie') === '-4.008256',
       `${appels.pharmacie.get('latitudePharmacie')} / ${appels.pharmacie.get('longitudePharmacie')}`
     );
+    verifier('Photo transmise à l\'inscription', Boolean(appels.pharmacie.get('photo')));
     verifier('Aucune erreur JS', erreurs.length === 0, erreurs.join(' | '));
   } catch (e) {
     verifier('Exécution', false, e.message);

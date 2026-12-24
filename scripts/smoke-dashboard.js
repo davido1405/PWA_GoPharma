@@ -126,6 +126,19 @@ function attendre(condition, timeout = 20000) {
     verifier('Horaire semaine renseigné', $('#h-sem-ouverture').value === '10:30' && $('#h-sem-fermeture').value === '21:30', `${$('#h-sem-ouverture').value}-${$('#h-sem-fermeture').value}`);
     verifier('Dimanche fermé', $('#ouvert-dimanche').checked === false);
 
+    // ---- Fichier non image refusé côté client ----
+    const fichierInvalide = new w.File(['du texte'], 'notes.txt', { type: 'text/plain' });
+    Object.defineProperty($('#photo-input'), 'files', { value: [fichierInvalide], configurable: true });
+    $('#photo-input').dispatchEvent(new w.Event('change', { bubbles: true }));
+    verifier(
+      'Photo non image refusée',
+      !$('#photo-error').classList.contains('hidden') &&
+        /JPEG, PNG ou WEBP/i.test($('#photo-error').textContent) &&
+        $('#photo-upload').hidden === true &&
+        $('#photo-preview').classList.contains('hidden'),
+      $('#photo-error').textContent
+    );
+
     // ---- Publication de la photo : doit passer en PUT ----
     const fichier = new w.File(['image'], 'photo.png', { type: 'image/png' });
     Object.defineProperty($('#photo-input'), 'files', { value: [fichier], configurable: true });

@@ -75,6 +75,72 @@
     return [];
   }
 
+  /* -------------------------------- Photo --------------------------------- */
+
+  let photoPreviewUrl = null;
+
+  function libererApercuPhoto() {
+    if (!photoPreviewUrl) return;
+    try {
+      URL.revokeObjectURL(photoPreviewUrl);
+    } catch (err) {
+      /* URL.revokeObjectURL indisponible (tests). */
+    }
+    photoPreviewUrl = null;
+  }
+
+  function afficherApercuPhoto(fichier) {
+    libererApercuPhoto();
+    const preview = $('#photo-preview');
+    const placeholder = $('#photo-placeholder');
+    if (!preview || !placeholder) return;
+    photoPreviewUrl = URL.createObjectURL(fichier);
+    preview.onerror = () => {
+      preview.classList.add('hidden');
+      placeholder.classList.remove('hidden');
+    };
+    preview.src = photoPreviewUrl;
+    preview.classList.remove('hidden');
+    placeholder.classList.add('hidden');
+  }
+
+  function afficherPhotoDistante(url) {
+    libererApercuPhoto();
+    const preview = $('#photo-preview');
+    const placeholder = $('#photo-placeholder');
+    if (!preview || !placeholder) return;
+    if (!url) {
+      preview.removeAttribute('src');
+      preview.classList.add('hidden');
+      placeholder.classList.remove('hidden');
+      return;
+    }
+    /* Photo distante indisponible : on revient à l'icône de repli. */
+    preview.onerror = () => {
+      preview.classList.add('hidden');
+      placeholder.classList.remove('hidden');
+    };
+    preview.src = url;
+    preview.classList.remove('hidden');
+    placeholder.classList.add('hidden');
+  }
+
+  function reinitialiserPhotoSelectionnee() {
+    state.photoSelectionnee = null;
+    const input = $('#photo-input');
+    if (input) input.value = '';
+    const bouton = $('#photo-upload');
+    if (bouton) bouton.hidden = true;
+    afficherPhotoDistante(null);
+  }
+
+  function afficherErreurPhoto(message) {
+    const zone = $('#photo-error');
+    if (!zone) return;
+    zone.textContent = message || '';
+    zone.classList.toggle('hidden', !message);
+  }
+
   /* ------------------------------ Navigation ------------------------------ */
 
   async function naviguer(hash) {
@@ -185,15 +251,19 @@
       const photo = $('[data-field="pharmacie-photo"]');
       const placeholder = $('[data-field="pharmacie-photo-placeholder"]');
       if (p.photo_pharmacie) {
-        photo.src = p.photo_pharmacie;
-        photo.classList.remove('hidden');
-        placeholder.classList.add('hidden');
         /* Une photo distante peut ne plus répondre : on revient à l'icône
            plutôt que d'afficher une image cassée. */
         photo.onerror = () => {
           photo.classList.add('hidden');
           placeholder.classList.remove('hidden');
         };
+        photo.src = p.photo_pharmacie;
+        photo.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+      } else {
+        photo.removeAttribute('src');
+        photo.classList.add('hidden');
+        placeholder.classList.remove('hidden');
       }
     } else {
       const indisponible = state.profilEnErreur === true;
@@ -229,15 +299,10 @@
       $('#latitude').value = '';
       $('#longitude').value = '';
 
-      const preview = $('#photo-preview');
-      const placeholder = $('#photo-placeholder');
       if (state.photoSelectionnee) {
-        preview.src = URL.createObjectURL(state.photoSelectionnee);
-        preview.classList.remove('hidden');
-        placeholder.classList.add('hidden');
+        afficherApercuPhoto(state.photoSelectionnee);
       } else {
-        preview.classList.add('hidden');
-        placeholder.classList.remove('hidden');
+        afficherPhotoDistante(null);
       }
 
       renderAssurances();
@@ -254,20 +319,10 @@
     $('#longitude').value = coordonneeAffichable(p.longitude);
     majPositionSaisie();
 
-    const preview = $('#photo-preview');
-    const placeholder = $('#photo-placeholder');
-    const source = state.photoSelectionnee
-      ? URL.createObjectURL(state.photoSelectionnee)
-      : p.photo_pharmacie;
-    if (source) {
-      preview.src = source;
-      preview.classList.remove('hidden');
-      placeholder.classList.add('hidden');
-      /* Photo distante indisponible : on revient à l'icône de repli. */
-      preview.onerror = () => {
-        preview.classList.add('hidden');
-        placeholder.classList.remove('hidden');
-      };
+    if (state.photoSelectionnee) {
+      afficherApercuPhoto(state.photoSelectionnee);
+    } else {
+      afficherPhotoDistante(p.photo_pharmacie);
     }
 
     appliquerHoraires(p);
@@ -323,6 +378,11 @@
 
     const libelle = $('#save-profil-label');
     if (libelle) libelle.textContent = creation ? 'Créer ma pharmacie' : 'Enregistrer les modifications';
+
+    /* En création, la photo part avec le formulaire « Créer ma pharmacie » :
+       le bouton de publication séparé n'a de sens que pour une pharmacie existante. */
+    const boutonPhoto = $('#photo-upload');
+    if (boutonPhoto) boutonPhoto.hidden = creation || !state.photoSelectionnee;
   }
 
   function majToggleGarde(actif) {
@@ -598,7 +658,9 @@
     );
     form.append('liste_assurance_accepte', JSON.stringify(assurances));
     ajouterCoordonnees(form, coordonnees);
-    if (state.photoSelectionnee) form.append('photo', state.photoSelectionnee);
+    if (state.photoSelectionnee) {
+      form.append('photo', await Photo.compresser(state.photoSelectionnee));
+    }
 
     const bouton = $('#save-profil');
     bouton.disabled = true;
@@ -609,9 +671,7 @@
         throw new ApiError(reponse.message || 'Enregistrement impossible', 400);
       }
 
-      state.photoSelectionnee = null;
-      $('#photo-input').value = '';
-      $('#photo-upload').hidden = true;
+      reinitialiserPhotoSelectionnee();
 
       await chargerProfil();
       renderAccueil();
@@ -663,7 +723,9 @@
     );
     form.append('liste_assurance_accepte', JSON.stringify(assurances));
     ajouterCoordonnees(form, coordonnees);
-    if (state.photoSelectionnee) form.append('photo', state.photoSelectionnee);
+    if (state.photoSelectionnee) {
+      form.append('photo', await Photo.compresser(state.photoSelectionnee));
+    }
 
     const bouton = $('#save-profil');
     bouton.disabled = true;
@@ -674,9 +736,7 @@
         throw new ApiError(reponse.message || 'Création impossible', 400);
       }
 
-      state.photoSelectionnee = null;
-      $('#photo-input').value = '';
-      $('#photo-upload').hidden = true;
+      reinitialiserPhotoSelectionnee();
 
       await chargerProfil();
       appliquerModeCreation(!state.pharmacie);
@@ -691,8 +751,12 @@
   }
 
   async function publierPhoto() {
-    if (!state.photoSelectionnee || !state.pharmacie) {
+    if (!state.photoSelectionnee) {
       Toast.warning('Sélectionnez d\'abord une photo.');
+      return;
+    }
+    if (!state.pharmacie) {
+      Toast.warning('Enregistrez d\'abord votre pharmacie avant de publier une photo.');
       return;
     }
 
@@ -701,7 +765,7 @@
        (ici, uniquement `photo`). */
     const form = new FormData();
     form.append('code_pharmacie', state.pharmacie.code_pharmacie);
-    form.append('photo', state.photoSelectionnee);
+    form.append('photo', await Photo.compresser(state.photoSelectionnee));
 
     const bouton = $('#photo-upload');
     bouton.disabled = true;
@@ -711,15 +775,15 @@
       if (reponse && reponse.success === false) {
         throw new ApiError(reponse.message || 'Upload impossible', 400);
       }
-      state.photoSelectionnee = null;
-      $('#photo-input').value = '';
-      bouton.hidden = true;
+      reinitialiserPhotoSelectionnee();
       await chargerProfil();
       renderProfil();
       renderAccueil();
       Toast.success('Photo mise à jour avec succès.');
     } catch (err) {
-      Toast.error(err.message || "L'envoi de la photo a échoué.");
+      const message = err.message || "L'envoi de la photo a échoué.";
+      afficherErreurPhoto(message);
+      Toast.error(message);
     } finally {
       bouton.disabled = false;
     }
@@ -787,13 +851,20 @@
 
     $('#photo-input').addEventListener('change', (event) => {
       const fichier = event.target.files && event.target.files[0];
-      if (!fichier) return;
+      if (!fichier) {
+        reinitialiserPhotoSelectionnee();
+        return;
+      }
+      const controle = Photo.valider(fichier);
+      if (!controle.ok) {
+        afficherErreurPhoto(controle.message);
+        reinitialiserPhotoSelectionnee();
+        return;
+      }
+      afficherErreurPhoto('');
       state.photoSelectionnee = fichier;
-      const preview = $('#photo-preview');
-      preview.src = URL.createObjectURL(fichier);
-      preview.classList.remove('hidden');
-      $('#photo-placeholder').classList.add('hidden');
-      $('#photo-upload').hidden = false;
+      afficherApercuPhoto(fichier);
+      $('#photo-upload').hidden = !state.pharmacie;
     });
     $('#photo-upload').addEventListener('click', publierPhoto);
     $('#btn-position').addEventListener('click', () => {

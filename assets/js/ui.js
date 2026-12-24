@@ -197,3 +197,133 @@ const Format = {
     return `${Math.max(0, Math.round(Number(value) || 0))} %`;
   },
 };
+
+/* Validation et compression des photos de pharmacie (inscription et tableau de bord). */
+const Photo = (() => {
+  const TAILLE_MAX = 5 * 1024 * 1024; // 5 Mo
+  const DIMENSION_MAX = 1600; // px (côté le plus long)
+  const TYPES_ACCEPTES = ['image/jpeg', 'image/png', 'image/webp'];
+
+  function estTypeAccepte(fichier) {
+    if (!fichier) return false;
+    const type = String(fichier.type || '').toLowerCase();
+    if (TYPES_ACCEPTES.includes(type)) return true;
+    /* Certains navigateurs mobiles ne renseignent pas le type MIME : on se
+       rabat alors sur l'extension du nom de fichier. */
+    return /\.(jpe?g|png|webp)$/i.test(String(fichier.name || ''));
+  }
+
+  function formaterTaille(octets) {
+    const taille = Number(octets) || 0;
+    if (taille >= 1024 * 1024) return (taille / (1024 * 1024)).toFixed(1) + ' Mo';
+    return Math.max(1, Math.round(taille / 1024)) + ' Ko';
+  }
+
+  function valider(fichier) {
+    if (!fichier) {
+      return { ok: false, message: 'Choisissez une image.' };
+    }
+    if (!estTypeAccepte(fichier)) {
+      return { ok: false, message: 'Choisissez un fichier image (JPEG, PNG ou WEBP).' };
+    }
+    if (fichier.size > TAILLE_MAX) {
+      return {
+        ok: false,
+        message:
+          'Fichier trop volumineux (' +
+          formaterTaille(fichier.size) +
+          '). La taille maximale est de 5 Mo.',
+      };
+    }
+    return { ok: true, message: '' };
+  }
+
+  /* Redimensionne et recompresse l'image côté navigateur (canvas) pour limiter
+     le poids envoyé. En cas d'échec, le fichier d'origine est renvoyé tel quel. */
+  function compresser(fichier, dimensionMax = DIMENSION_MAX) {
+    return new Promise((resolve) => {
+      if (!fichier || typeof document === 'undefined') {
+        resolve(fichier);
+        return;
+      }
+      const type = String(fichier.type || '').toLowerCase();
+      if (type ? !TYPES_ACCEPTES.includes(type) : !estTypeAccepte(fichier)) {
+        resolve(fichier);
+        return;
+      }
+      if (typeof Image === 'undefined' || typeof File === 'undefined') {
+        resolve(fichier);
+        return;
+      }
+      let canvas;
+      try {
+        canvas = document.createElement('canvas');
+      } catch (err) {
+        resolve(fichier);
+        return;
+      }
+      if (!canvas || typeof canvas.getContext !== 'function') {
+        resolve(fichier);
+        return;
+      }
+
+      const image = new Image();
+      let url;
+      try {
+        url = URL.createObjectURL(fichier);
+      } catch (err) {
+        resolve(fichier);
+        return;
+      }
+      let termine = false;
+      let delai = null;
+      const finir = (resultat) => {
+        if (termine) return;
+        termine = true;
+        if (delai) clearTimeout(delai);
+        try {
+          URL.revokeObjectURL(url);
+        } catch (err) {
+          /* URL.revokeObjectURL indisponible (anciens navigateurs, tests). */
+        }
+        resolve(resultat);
+      };
+      /* Si l'image ne se charge pas (navigateur sans décodage d'image, test
+         jsdom), on renvoie le fichier d'origine au bout d'un court délai. */
+      delai = setTimeout(() => finir(fichier), 1500);
+
+      image.onload = () => {
+        try {
+          const ratio = Math.min(1, dimensionMax / Math.max(image.width, image.height));
+          const largeur = Math.max(1, Math.round(image.width * ratio));
+          const hauteur = Math.max(1, Math.round(image.height * ratio));
+          canvas.width = largeur;
+          canvas.height = hauteur;
+          const contexte = canvas.getContext('2d');
+          if (!contexte || typeof canvas.toBlob !== 'function') {
+            finir(fichier);
+            return;
+          }
+          contexte.drawImage(image, 0, 0, largeur, hauteur);
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                finir(fichier);
+                return;
+              }
+              finir(new File([blob], 'photo-pharmacie.jpg', { type: 'image/jpeg' }));
+            },
+            'image/jpeg',
+            0.8
+          );
+        } catch (err) {
+          finir(fichier);
+        }
+      };
+      image.onerror = () => finir(fichier);
+      image.src = url;
+    });
+  }
+
+  return { TAILLE_MAX, DIMENSION_MAX, TYPES_ACCEPTES, estTypeAccepte, formaterTaille, valider, compresser };
+})();

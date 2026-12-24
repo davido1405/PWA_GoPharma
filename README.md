@@ -128,7 +128,7 @@ côté hébergement :
 2. importer le schéma et les données réelles dans la base de production ;
 3. déployer le dossier en HTTPS, vérifier le parcours complet depuis le domaine ;
 4. incrémenter `CACHE_NAME` dans `sw.js` après tout changement de front
-   (actuellement `gopharma-v15`).
+   (actuellement `gopharma-v16`).
 
 Le fichier `.htaccess` fourni à la racine (Apache / WAMP / XAMPP) gère la
 réécriture de `/` vers `index.php`, l'accès sans extension et le service des
@@ -150,7 +150,7 @@ Les pages et les assets sont servis **cache d'abord** par le service worker
 (`sw.js`). Après **toute** modification d'une page, d'un script ou d'une feuille
 de style :
 
-1. **incrémenter `CACHE_NAME`** dans `sw.js` (actuellement `gopharma-v15`) ;
+1. **incrémenter `CACHE_NAME`** dans `sw.js` (actuellement `gopharma-v16`) ;
 2. recharger l'application : le navigateur détecte le nouveau service worker et
    propose « Nouvelle version disponible. Recharger ? ».
 
