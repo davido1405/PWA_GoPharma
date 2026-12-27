@@ -1,14 +1,41 @@
 {
+  "id": "/",
   "name": "GoPharma — Espace pharmacie",
   "short_name": "GoPharma",
   "description": "Gérez votre pharmacie et consultez les pharmacies disponibles.",
+  "lang": "fr",
+  "dir": "ltr",
   "start_url": "/index.php",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#ffffff",
   "theme_color": "#1B8A5A",
+  "categories": ["medical", "health", "business"],
   "icons": [
-    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Annuaire des pharmacies",
+      "short_name": "Pharmacies",
+      "url": "/pharmacies.php",
+      "description": "Consulter les pharmacies et les assurances acceptées"
+    },
+    {
+      "name": "Carte des pharmacies",
+      "short_name": "Carte",
+      "url": "/carte.php",
+      "description": "Rechercher les pharmacies à proximité"
+    },
+    {
+      "name": "Espace pharmacie",
+      "short_name": "Tableau de bord",
+      "url": "/dashboard.php",
+      "description": "Gérer le profil et le statut de garde de la pharmacie"
+    }
   ]
 }

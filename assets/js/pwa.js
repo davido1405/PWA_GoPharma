@@ -85,8 +85,28 @@
 
   /* ---------------------------- Service worker ---------------------------- */
 
+  /* Version des assets injectée par config/app.php dans la balise meta
+     gopharma-config : l'URL du service worker change à chaque déploiement
+     (?v=hash), ce qui force la détection de mise à jour sans dépendre uniquement
+     d'un cache HTTP. Repli sur /sw.js si la méta est absente (tests, file://). */
+  function versionAssets() {
+    try {
+      const balise = document.querySelector('meta[name="gopharma-config"]');
+      if (!balise || !balise.content) return '';
+      const conf = JSON.parse(balise.content);
+      return conf && typeof conf.assetVersion === 'string' ? conf.assetVersion : '';
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function urlServiceWorker() {
+    const version = versionAssets();
+    return version ? '/sw.js?v=' + encodeURIComponent(version) : '/sw.js';
+  }
+
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('/sw.js').then(function (registration) {
+    navigator.serviceWorker.register(urlServiceWorker()).then(function (registration) {
       registration.addEventListener('updatefound', function () {
         const nouveau = registration.installing;
         if (!nouveau) return;

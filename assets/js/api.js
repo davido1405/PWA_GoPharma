@@ -233,10 +233,13 @@ const Session = (() => {
       sessionStorage.removeItem(CONFIG.SESSION_KEY);
       localStorage.removeItem(CONFIG.SESSION_KEY);
       // Purge des réponses API mises en cache par le service worker
-      // (gopharma-data-v1) : aucune donnée de session ne doit subsister.
+      // (gopharma-data-v2, et l'ancien gopharma-data-v1) : aucune donnée de
+      // session ne doit subsister après déconnexion.
       try {
         if (typeof caches !== 'undefined' && caches && typeof caches.delete === 'function') {
-          caches.delete('gopharma-data-v1').catch(function () {});
+          ['gopharma-data-v2', 'gopharma-data-v1'].forEach(function (nom) {
+            caches.delete(nom).catch(function () {});
+          });
         }
       } catch (err) {
         /* Cache Storage indisponible (tests, navigateur ancien). */

@@ -13,23 +13,23 @@ require_once __DIR__ . '/config/app.php';
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GoPharma — Espace pharmacie</title>
   <meta name="description" content="GoPharma accompagne les gérants de pharmacie : profil, horaires et assurances acceptées depuis une seule interface." />
-  <link rel="icon" type="image/png" href="assets/img/logo-icone.png" />
+  <link rel="icon" type="image/png" href="<?= asset_url('assets/img/logo-icone.png') ?>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/app.css" />
-  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="<?= asset_url('assets/css/app.css') ?>" />
+  <link rel="manifest" href="<?= asset_url('manifest.webmanifest') ?>" />
   <meta name="theme-color" content="#1B8A5A" />
   <meta name="gopharma-config" content="<?= config_frontend() ?>" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <link rel="apple-touch-icon" href="assets/img/icon-192.png" />
+  <link rel="apple-touch-icon" href="<?= asset_url('assets/img/icon-192.png') ?>" />
 </head>
 <body class="bg-white">
   <header class="sticky top-0 z-50 border-b border-slate-200/70 bg-white/85 backdrop-blur">
     <div class="container-page flex h-20 items-center justify-between gap-6">
       <a href="/" id="header-logo" class="flex items-center">
-        <img src="assets/img/logo.png" alt="GoPharma" class="h-11 w-auto" />
+        <img src="<?= asset_url('assets/img/logo.png') ?>" alt="GoPharma" class="h-11 w-auto" />
       </a>
 
       <nav class="hidden items-center gap-1 xl:flex" aria-label="Navigation principale">
@@ -242,8 +242,8 @@ require_once __DIR__ . '/config/app.php';
             <span class="flex h-10 w-10 items-center justify-center rounded-full bg-accent-500 text-sm font-bold text-white">1</span>
             <h3 class="mt-5 text-lg font-semibold text-white">Créez votre compte gérant</h3>
             <p class="mt-2 text-sm leading-relaxed text-brand-100">
-              Inscrivez-vous depuis l'application mobile avec votre numéro et un code PIN à
-              six chiffres.
+              Inscrivez-vous depuis cette page avec votre numéro et un code PIN à six
+              chiffres.
             </p>
           </div>
           <div class="rounded-2xl bg-white/5 p-7 ring-1 ring-white/10">
@@ -310,13 +310,13 @@ require_once __DIR__ . '/config/app.php';
   <footer class="border-t border-slate-200 bg-slate-50">
     <div class="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
       <div class="lg:col-span-2">
-        <img src="assets/img/logo.png" alt="GoPharma" class="h-12 w-auto" />
+        <img src="<?= asset_url('assets/img/logo.png') ?>" alt="GoPharma" class="h-12 w-auto" />
         <p class="mt-4 max-w-md text-sm leading-relaxed text-slate-600">
           GoPharma accompagne les gérants de pharmacie et les patients en Côte d'Ivoire :
           localisation, garde et assurances réunis dans une seule plateforme.
         </p>
         <p class="mt-3 inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
-          Version mobile bientôt disponible
+          Installable sur mobile et ordinateur
         </p>
       </div>
       <div>
@@ -344,8 +344,8 @@ require_once __DIR__ . '/config/app.php';
     </div>
   </footer>
 
-  <script src="assets/js/landing.js"></script>
-  <script src="assets/js/pwa.js"></script>
-  <script src="assets/js/share.js"></script>
+  <script src="<?= asset_url('assets/js/landing.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/pwa.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/share.js') ?>"></script>
 </body>
 </html>

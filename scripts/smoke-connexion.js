@@ -67,6 +67,9 @@ async function scenario(typeUtilisateur) {
     // Attendre l'exécution de connexion.js (remplissage de l'année)
     await attendre(() => $('#year-side').textContent.trim() === String(new Date().getFullYear()));
 
+    verifier('Mention application mobile retirée',
+      !/application mobile/i.test(w.document.body.textContent));
+
     // 1. Champs vides -> erreurs de validation, aucun appel réseau
     $('#login-form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
     await attendre(() => !$('[data-error-for="numero"]').classList.contains('hidden'));

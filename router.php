@@ -163,6 +163,7 @@ function servir_statique(string $fichier, string $chemin): void
         'js' => 'application/javascript; charset=utf-8',
         'mjs' => 'application/javascript; charset=utf-8',
         'json' => 'application/json; charset=utf-8',
+        'webmanifest' => 'application/manifest+json; charset=utf-8',
         'html' => 'text/html; charset=utf-8',
         'png' => 'image/png',
         'jpg' => 'image/jpeg',
@@ -189,6 +190,10 @@ function servir_statique(string $fichier, string $chemin): void
            sinon un navigateur peut continuer à servir l'ancienne version
            (cache HTTP) et ne jamais détecter la mise à jour. */
         header('Cache-Control: no-cache, must-revalidate');
+    } elseif (isset($_GET['v']) && preg_match('/^[A-Za-z0-9._-]{1,64}$/', (string) $_GET['v'])) {
+        /* Asset versionné (?v=hash) : son URL change à chaque déploiement, il
+           peut donc être mis en cache longuement par le navigateur. */
+        header('Cache-Control: public, max-age=31536000, immutable');
     } else {
         header('Cache-Control: public, max-age=300');
     }

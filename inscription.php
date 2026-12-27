@@ -14,14 +14,14 @@ require_once __DIR__ . '/config/app.php';
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Créer mon espace pharmacie — GoPharma</title>
   <meta name="description" content="Inscrivez-vous et créez le profil de votre pharmacie en quelques minutes." />
-  <link rel="icon" type="image/png" href="assets/img/logo-icone.png" />
-  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="<?= asset_url('assets/img/logo-icone.png') ?>" />
+  <link rel="manifest" href="<?= asset_url('manifest.webmanifest') ?>" />
   <meta name="theme-color" content="#1B8A5A" />
   <meta name="gopharma-config" content="<?= config_frontend() ?>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/app.css" />
+  <link rel="stylesheet" href="<?= asset_url('assets/css/app.css') ?>" />
 </head>
 <body class="min-h-screen bg-slate-50">
   <div class="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
@@ -31,7 +31,7 @@ require_once __DIR__ . '/config/app.php';
 
       <a href="/" class="relative">
         <span class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white">
-          <img src="assets/img/logo-icone.png" alt="" class="h-4 w-4" />
+          <img src="<?= asset_url('assets/img/logo-icone.png') ?>" alt="" class="h-4 w-4" />
           Espace gérant
         </span>
       </a>
@@ -70,7 +70,7 @@ require_once __DIR__ . '/config/app.php';
       <div class="w-full max-w-lg">
         <div class="mb-8 flex items-center justify-between lg:hidden">
           <a href="/">
-            <img src="assets/img/logo.png" alt="GoPharma" class="h-11 w-auto" />
+            <img src="<?= asset_url('assets/img/logo.png') ?>" alt="GoPharma" class="h-11 w-auto" />
           </a>
           <a href="/" class="text-sm font-medium text-slate-500 hover:text-brand-700">Accueil</a>
         </div>
@@ -304,11 +304,11 @@ require_once __DIR__ . '/config/app.php';
     </main>
   </div>
 
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/ui.js"></script>
-  <script src="assets/js/api.js"></script>
-  <script src="assets/js/localisation.js"></script>
-  <script src="assets/js/inscription.js"></script>
-  <script src="assets/js/pwa.js"></script>
+  <script src="<?= asset_url('assets/js/config.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/ui.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/api.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/localisation.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/inscription.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/pwa.js') ?>"></script>
 </body>
 </html>

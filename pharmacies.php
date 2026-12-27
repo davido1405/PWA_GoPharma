@@ -7,22 +7,22 @@ require_once __DIR__ . '/config/app.php';
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Pharmacies disponibles — GoPharma</title>
-  <link rel="icon" type="image/png" href="assets/img/logo-icone.png" />
+  <link rel="icon" type="image/png" href="<?= asset_url('assets/img/logo-icone.png') ?>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/app.css" />
-  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="<?= asset_url('assets/css/app.css') ?>" />
+  <link rel="manifest" href="<?= asset_url('manifest.webmanifest') ?>" />
   <meta name="theme-color" content="#1B8A5A" />
   <meta name="gopharma-config" content="<?= config_frontend() ?>" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <link rel="apple-touch-icon" href="assets/img/icon-192.png" />
+  <link rel="apple-touch-icon" href="<?= asset_url('assets/img/icon-192.png') ?>" />
 </head>
 <body class="min-h-screen bg-slate-50">
   <header class="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur">
     <div class="container-page flex min-h-[64px] flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
       <a href="/" class="flex items-center">
-        <img src="assets/img/logo.png" alt="GoPharma" class="h-10 w-auto" />
+        <img src="<?= asset_url('assets/img/logo.png') ?>" alt="GoPharma" class="h-10 w-auto" />
       </a>
       <nav class="flex flex-wrap items-center gap-2 text-sm" aria-label="Navigation publique">
         <a href="pharmacies" class="btn-nav is-active" aria-current="page">Pharmacies</a>
@@ -42,7 +42,7 @@ require_once __DIR__ . '/config/app.php';
         Retrouvez les pharmacies inscrites : statut de garde, horaires, coordonnées et assurances acceptées.
       </p>
       <p class="mt-2 inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
-        Version mobile bientôt disponible
+        Installable sur mobile et ordinateur
       </p>
     </section>
 
@@ -84,9 +84,9 @@ require_once __DIR__ . '/config/app.php';
     </div>
   </main>
 
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/pharmacies.js"></script>
-  <script src="assets/js/pwa.js"></script>
-  <script src="assets/js/share.js"></script>
+  <script src="<?= asset_url('assets/js/config.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/pharmacies.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/pwa.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/share.js') ?>"></script>
 </body>
 </html>

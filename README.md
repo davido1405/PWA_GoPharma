@@ -67,7 +67,8 @@ neutres (`APP_ENV='prod'`, identifiants BDD vides) et peuvent être surchargées
 - par `config/app.local.php` (copié depuis `config/app.local.example.php`, **ignoré
   par git**, jamais versionné) ;
 - ou par des variables d'environnement : `APP_ENV`, `APP_DEBUG`, `BDD_HOST`,
-  `BDD_PORT`, `BDD_NOM`, `BDD_USER`, `BDD_PASS`.
+  `BDD_PORT`, `BDD_NOM`, `BDD_USER`, `BDD_PASS`, et éventuellement
+  `ASSET_VERSION` pour forcer la version des assets (sinon hash automatique).
 
 ```php
 // config/app.local.php (exemple local)
@@ -80,7 +81,7 @@ return [
 | `APP_ENV` | `api_base()` | État |
 | --------- | ------------ | ---- |
 | `'local'` | `http://localhost:4000/api` (API Node du poste) **si** l'hôte est local | ✅ opérationnel |
-| `'prod'`  | `https://apiassureappci-production.up.railway.app/api` (appel direct du navigateur) | ✅ opérationnel |
+| `'prod'`  | `https://apiassureappci-production-7708.up.railway.app/api` (appel direct du navigateur) | ✅ opérationnel |
 
 **Filet de sécurité** : si `APP_ENV` reste `'local'` sur un hôte public (déploiement
 non configuré), `est_local()` renvoie faux et le site appelle **l'API Railway** —
@@ -104,6 +105,14 @@ même Wi-Fi). En ligne de commande (scripts, migrations, tests) : local.
   `.htaccess`) : `Content-Security-Policy`, `X-Content-Type-Options`,
   `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`,
   `Cross-Origin-Opener-Policy`, `Strict-Transport-Security` en HTTPS.
+- **HTTPS obligatoire en production** (`APP_ENV=prod`) sur un hôte public :
+  redirection 301 des GET/HEAD vers HTTPS, refus 403 JSON des autres méthodes
+  en clair (mêmes exceptions locales que `hote_est_local()`).
+- **Cache-busting** : `asset_url()` suffixe CSS, JS, icônes, Leaflet et
+  `manifest.webmanifest` avec `?v=<hash>` (hash des fichiers ou
+  `ASSET_VERSION`) ; `pwa.js` enregistre `/sw.js?v=<hash>` et le routeur sert
+  ces assets versionnés avec un cache long immuable (`sw.js` reste en
+  `no-cache`).
 - **Leaflet auto-hébergé** dans `assets/vendor/leaflet/` (plus aucun CDN unpkg
   dans `carte.php`).
 - **Routeur durci** : `router.php` et `.htaccess` bloquent les fichiers cachés,
@@ -120,15 +129,24 @@ Voir `RAPPORT_ETAT_PROJET.md` (verdict, bloquants, checklist ordonnée). Il rest
 côté hébergement :
 
 1. déployer la branche API `fix/prerequis-pwa` et définir
-   `NODE_ENV=production`, `CORS_ALLOWED_ORIGINS=https://<domaine>`, `JWT_KEY`,
-   `JWT_REFRESH_KEY` (deux secrets distincts), `AUTH_STRICT_MODE=true` (imposé
-   de toute façon en production), `TRUST_PROXY` selon l'hébergeur et les
-   identifiants MySQL d'un utilisateur dédié avec TLS (`MYSQL_SSL=true`,
-   `MYSQL_SSL_CA` si certificat privé) ;
-2. importer le schéma et les données réelles dans la base de production ;
-3. déployer le dossier en HTTPS, vérifier le parcours complet depuis le domaine ;
-4. incrémenter `CACHE_NAME` dans `sw.js` après tout changement de front
-   (actuellement `gopharma-v16`).
+   `NODE_ENV=production`, `CORS_ALLOWED_ORIGINS=https://<domaine-exact-nowildcard>`,
+   `JWT_KEY`, `JWT_REFRESH_KEY` (deux secrets distincts), `AUTH_STRICT_MODE=true`
+   (imposé de toute façon en production), `LOGTAIL_TOKEN` pour Betterstack
+   Logs et les identifiants MySQL d'un utilisateur dédié avec TLS
+   (`MYSQL_SSL=true`, `MYSQL_SSL_CA` si certificat privé). En production,
+   `trust proxy` vaut `1` par défaut derrière Railway (`TRUST_PROXY` seulement
+   pour surcharger) ;
+2. sauvegarder la base, puis exécuter `npm run db:migrer` (idempotent : crée
+   seulement `jetons_revoques` si absent ; ne supprime aucune table historique) ;
+3. déployer le dossier en HTTPS, vérifier le parcours complet depuis le domaine
+   et contrôler le monitoring Betterstack : Uptime sur
+   `https://apiassureappci-production-7708.up.railway.app/health` et sur la page
+   d'accueil PWA finale, logs API via `LOGTAIL_TOKEN` ;
+4. en cas de changement de logique du service worker, incrémenter `CACHE_NAME`
+   / `DATA_CACHE` dans `sw.js` (actuellement `gopharma-v17` /
+   `gopharma-data-v2`) ; les changements de CSS/JS/pages n'exigent plus de
+   vider manuellement le cache grâce au versionnement `?v=<hash>` et au réseau
+   d'abord.
 
 Le fichier `.htaccess` fourni à la racine (Apache / WAMP / XAMPP) gère la
 réécriture de `/` vers `index.php`, l'accès sans extension et le service des
@@ -146,17 +164,24 @@ blocks. Il n'y a **pas** de relais PHP `/api` : le front appelle l'API Node.
 
 ### Mettre à jour une version déjà installée
 
-Les pages et les assets sont servis **cache d'abord** par le service worker
-(`sw.js`). Après **toute** modification d'une page, d'un script ou d'une feuille
-de style :
+Les pages et assets non versionnés sont servis **réseau d'abord** par le
+service worker (`sw.js`), les assets `?v=<hash>` et Leaflet sont servis en
+**cache d'abord** (leur URL change à chaque déploiement), et les réponses API
+publiques (`GET /api/pharmacie`, `/api/pharmacie/rechercher`, `/api/assurance`
+sans en-tête `Authorization`) sont mises en cache pour le hors-ligne. Aucune
+réponse API authentifiée n'est jamais mise en cache.
 
-1. **incrémenter `CACHE_NAME`** dans `sw.js` (actuellement `gopharma-v16`) ;
-2. recharger l'application : le navigateur détecte le nouveau service worker et
-   propose « Nouvelle version disponible. Recharger ? ».
+Après une modification de page/CSS/JS :
 
-Sans cette incrémentation, un navigateur déjà équipé continue d'afficher
-l'**ancienne** version, même si le serveur sert bien la nouvelle (incident **E14**
-du rapport de recette : le tableau de bord affichait encore le mode démo).
+1. le hash de `version_assets()` change automatiquement (ou forcer
+   `ASSET_VERSION`), donc les URLs `?v=…` et `/sw.js?v=…` changent ;
+2. recharger l'application : le navigateur détecte le nouveau service worker,
+   supprime les anciens caches et propose « Nouvelle version disponible.
+   Recharger ? » ;
+3. si seule la logique de `sw.js` change sans changement détecté, incrémenter
+   `CACHE_NAME` (actuellement `gopharma-v17`) et `DATA_CACHE`
+   (`gopharma-data-v2`).
+
 `sw.js` est servi en `no-cache` (`router.php` en développement, `.htaccess` en
 Apache) pour que la mise à jour soit détectée tout de suite.
 
@@ -204,17 +229,21 @@ navigateur ── fetch(apiBase) ──────▶ API Node (localhost:4000 
   désormais `latitudePharmacie` et `longitudePharmacie` valides en Côte d'Ivoire
   (sinon `400`) ; `PUT /pharmacie/modifierpharmacie` valide les coordonnées si
   elles sont fournies (les deux à la fois).
-- Cache PWA : `CACHE_NAME` porté à `gopharma-v15` (ajout de
-  `assets/js/localisation.js`, CSP/meta de configuration, Leaflet local et purge
-  du cache API à la déconnexion).
+- Cache PWA : `CACHE_NAME` `gopharma-v17` et `DATA_CACHE` `gopharma-data-v2`
+  (cache-busting `?v=<hash>`, réseau d'abord pour pages/assets non versionnés,
+  aucune mise en cache des appels API authentifiés, purge du cache API à la
+  déconnexion).
 
 ## Base de données
 
 `php scripts/maj-base.php` (ou `npm run db:maj`) vérifie la connexion à la base
 locale et affiche son bilan. Les fonctionnalités Annonces et Statistiques ayant
 été retirées, le script ne crée plus de vue `vue_statistiques_pharmacie` ni
-d'index dédiés (`annonce`, `historique_vue`, `vues_pharmacie`). Le schéma de
-référence (12 tables) est documenté dans `database/README.md` du dépôt API.
+d'index dédiés (`annonce`, `historique_vue`, `vues_pharmacie`). Il vérifie
+seulement la présence de la table `jetons_revoques` (migration idempotente
+`npm run db:migrer`) ; il ne requiert plus `newsletter` ni
+`utilisateurs.fcm_tokens`. Le schéma de référence (13 tables) est documenté
+dans `database/README.md` du dépôt API.
 
 Contraintes gérées côté PHP : `utilisateurs.id_adresse` ↔
 `adresse_utilisateur.code_utilisateur` et `pharmacie.id_adresse` ↔
@@ -224,7 +253,7 @@ parent (id_adresse NULL), insertion de l'enfant, puis `UPDATE`.
 ## Structure
 
 ```
-D:\AssurAppCI-Web
+D:\Projects\PWA_GoPharma
 ├── index.php               # landing page
 ├── inscription.php         # inscription 3 étapes
 ├── connexion.php           # connexion gérant
@@ -267,7 +296,7 @@ D:\AssurAppCI-Web
 
 ```bash
 npm run check    # IDs DOM + liens locaux
-npm test         # check + 5 scénarios jsdom (accueil, connexion, inscription, création de pharmacie, tableau de bord)
+npm test         # check + 6 scénarios jsdom (accueil, connexion, inscription, création de pharmacie, tableau de bord, annuaire)
 npm run test:api # tests d'intégration de l'API PHP (le serveur doit tourner)
 node --check assets/js/*.js   # syntaxe JavaScript
 php -l config/app.php         # syntaxe PHP (et idem pour chaque fichier)
@@ -294,7 +323,7 @@ pharmacie »).
 À la déconnexion, le front appelle `POST /utilisateur/deconnexion` (au mieux)
 pour révoquer le refresh token, purge la session (`sessionStorage` et
 `localStorage`) puis vide le cache des réponses API du service worker
-(`gopharma-data-v1`).
+(`gopharma-data-v2`, ainsi que l'ancien `gopharma-data-v1`).
 
 ## Données d'exemple de l'application mobile
 

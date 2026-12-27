@@ -108,6 +108,10 @@ function attendre(condition, timeout = 20000) {
     await attendre(() => nb('#pharmacies-list article') === PHARMACIES.length);
     await attendre(() => options('#filtre-assurance option').length >= 5);
 
+    verifier('Badge mobile à jour',
+      /Installable sur mobile et ordinateur/i.test(w.document.body.textContent) &&
+      !/bientôt disponible/i.test(w.document.body.textContent));
+
     const assurancesAffichees = options('#filtre-assurance option');
     verifier('Liste des assurances de référence chargée',
       appelsApi.some((u) => u.includes('/assurance')), appelsApi.join(' | '));

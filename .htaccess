@@ -3,7 +3,20 @@
 
 Options -Indexes
 
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+</IfModule>
+
 RewriteEngine On
+
+# Forcer HTTPS sur un hôte public (mêmes exceptions que config/app.php :
+# localhost, boucle locale, réseaux privés et domaines *.local/*.test).
+# Derrière un proxy terminant TLS, X-Forwarded-Proto=https évite une boucle.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
+RewriteCond %{HTTP_HOST} !^(localhost|127\.[0-9.]+|\[::1\]|10\.[0-9.]+|192\.168\.[0-9.]+|172\.(1[6-9]|2[0-9]|3[01])\.[0-9.]+)(:[0-9]+)?$ [NC]
+RewriteCond %{HTTP_HOST} !\.(local|test)(:[0-9]+)?$ [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
 # Blocage des dossiers internes, fichiers cachés et secrets (mêmes règles que
 # router.php pour le serveur PHP intégré).

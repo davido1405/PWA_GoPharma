@@ -73,12 +73,6 @@ try {
 
     /* Prérequis schéma de l'API (migration idempotente db:migrer) -------- */
     $manquants = [];
-    if (!table_existe($pdo, 'newsletter')) {
-        $manquants[] = 'table `newsletter` (abonnements mobile -> pharmacie)';
-    }
-    if (!colonne_existe($pdo, 'utilisateurs', 'fcm_tokens')) {
-        $manquants[] = 'colonne `utilisateurs.fcm_tokens` (notifications push)';
-    }
     if (!table_existe($pdo, 'jetons_revoques')) {
         $manquants[] = 'table `jetons_revoques` (refresh tokens révoqués)';
     }
@@ -92,7 +86,7 @@ try {
         exit(1);
     }
 
-    echo "Schéma API à jour (newsletter, utilisateurs.fcm_tokens, jetons_revoques).\n";
+    echo "Schéma API à jour (table `jetons_revoques`).\n";
     exit(0);
 } catch (Throwable $e) {
     fwrite(STDERR, 'ERREUR : ' . $e->getMessage() . "\n");

@@ -12,16 +12,16 @@ require_once __DIR__ . '/config/app.php';
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tableau de bord — GoPharma Espace pharmacie</title>
-  <link rel="icon" type="image/png" href="assets/img/logo-icone.png" />
+  <link rel="icon" type="image/png" href="<?= asset_url('assets/img/logo-icone.png') ?>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/app.css" />
-  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="<?= asset_url('assets/css/app.css') ?>" />
+  <link rel="manifest" href="<?= asset_url('manifest.webmanifest') ?>" />
   <meta name="theme-color" content="#1B8A5A" />
   <meta name="gopharma-config" content="<?= config_frontend() ?>" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <link rel="apple-touch-icon" href="assets/img/icon-192.png" />
+  <link rel="apple-touch-icon" href="<?= asset_url('assets/img/icon-192.png') ?>" />
 </head>
 <body class="min-h-screen bg-slate-50">
   <div id="sidebar-overlay" class="fixed inset-0 z-40 hidden bg-slate-900/40 backdrop-blur-sm lg:hidden"></div>
@@ -30,7 +30,7 @@ require_once __DIR__ . '/config/app.php';
          class="fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:translate-x-0">
     <div class="flex h-20 items-center justify-between px-6">
       <a href="/">
-        <img src="assets/img/logo.png" alt="GoPharma" class="h-11 w-auto" />
+        <img src="<?= asset_url('assets/img/logo.png') ?>" alt="GoPharma" class="h-11 w-auto" />
       </a>
       <button id="sidebar-close" type="button" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 lg:hidden" aria-label="Fermer le menu">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -72,7 +72,7 @@ require_once __DIR__ . '/config/app.php';
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
         </button>
 
-        <img src="assets/img/logo.png" alt="GoPharma" class="h-9 w-auto lg:hidden" />
+        <img src="<?= asset_url('assets/img/logo.png') ?>" alt="GoPharma" class="h-9 w-auto lg:hidden" />
 
         <div class="hidden lg:block">
           <h1 id="page-title" class="text-lg font-semibold text-slate-900">Accueil</h1>
@@ -371,11 +371,11 @@ require_once __DIR__ . '/config/app.php';
     </footer>
   </div>
 
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/ui.js"></script>
-  <script src="assets/js/api.js"></script>
-  <script src="assets/js/localisation.js"></script>
-  <script src="assets/js/dashboard.js"></script>
-  <script src="assets/js/pwa.js"></script>
+  <script src="<?= asset_url('assets/js/config.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/ui.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/api.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/localisation.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/dashboard.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/pwa.js') ?>"></script>
 </body>
 </html>

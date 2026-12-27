@@ -92,6 +92,67 @@ if (!defined('URL_UPLOADS')) {
 }
 
 /**
+ * Version (hash court) des assets front pour le cache-busting.
+ * Déterminée à partir de ASSET_VERSION si fourni, sinon calculée à partir des
+ * tailles/dates de modification des JS, du CSS, du manifeste et du service
+ * worker : chaque déploiement modifiant un fichier change l'URL `?v=...`.
+ */
+function version_assets(): string
+{
+    static $version = null;
+    if ($version !== null) {
+        return $version;
+    }
+
+    $forcee = trim((string) config_env('ASSET_VERSION', ''));
+    if ($forcee !== '' && preg_match('/^[A-Za-z0-9._-]{1,64}$/', $forcee)) {
+        $version = $forcee;
+        return $version;
+    }
+
+    $fichiers = [
+        RACINE_PROJET . '/sw.js',
+        RACINE_PROJET . '/manifest.webmanifest',
+    ];
+    $motifs = [
+        '/assets/css/app.css',
+        '/assets/js/*.js',
+        '/assets/img/*.png',
+        '/assets/vendor/leaflet/*.css',
+        '/assets/vendor/leaflet/*.js',
+        '/assets/vendor/leaflet/images/*',
+    ];
+    foreach ($motifs as $motif) {
+        $trouves = glob(RACINE_PROJET . $motif);
+        if (is_array($trouves)) {
+            $fichiers = array_merge($fichiers, $trouves);
+        }
+    }
+    sort($fichiers);
+
+    $empreinte = hash_init('sha256');
+    foreach ($fichiers as $fichier) {
+        if (!is_file($fichier)) {
+            continue;
+        }
+        $relatif = str_replace('\\', '/', substr($fichier, strlen(RACINE_PROJET)));
+        hash_update(
+            $empreinte,
+            $relatif . ':' . filesize($fichier) . ':' . filemtime($fichier) . ';'
+        );
+    }
+    $version = substr(hash_final($empreinte), 0, 12);
+
+    return $version;
+}
+
+/** URL d'un asset local avec paramètre de version (cache-busting). */
+function asset_url(string $chemin): string
+{
+    return $chemin . '?v=' . rawurlencode(version_assets());
+}
+
+/**
  * Hôte de la requête, sans port ni crochets IPv6 (« localhost:8080 » → « localhost »).
  * Vide en ligne de commande (scripts, migrations, tests).
  */
@@ -166,9 +227,63 @@ function config_frontend(): string
         'env' => APP_ENV,
         'apiBase' => api_base(),
         'debug' => APP_DEBUG,
+        'assetVersion' => version_assets(),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
     return htmlspecialchars($json !== false ? $json : '{}', ENT_QUOTES, 'UTF-8');
+}
+
+/**
+ * La requête courante est-elle arrivée en HTTPS (direct ou via proxy de
+ * confiance qui termine TLS : X-Forwarded-Proto) ?
+ */
+function requete_https(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    $proto = (string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '');
+    $premier = strtolower(trim(explode(',', $proto)[0] ?? ''));
+    if ($premier === 'https') {
+        return true;
+    }
+    return (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
+}
+
+/**
+ * En production (APP_ENV=prod) sur un hôte public, impose HTTPS sur toutes
+ * les pages PHP (dont connexion, inscription et tableau de bord qui manipulent
+ * des jetons/codes PIN).
+ * - GET/HEAD : redirection 301 vers https://<même hôte><même URI>.
+ * - Autres méthodes (POST/PUT/DELETE) : refus 403 explicite pour ne jamais
+ *   rejouer une écriture en clair.
+ * Localhost et réseaux privés restent en HTTP pour le développement local.
+ */
+function appliquer_https_obligatoire(): void
+{
+    if (APP_ENV !== 'prod' || PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+    if (hote_est_local(hote_actuel()) || requete_https()) {
+        return;
+    }
+
+    $methode = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    if ($methode === 'GET' || $methode === 'HEAD') {
+        $hote = (string) ($_SERVER['HTTP_HOST'] ?? hote_actuel());
+        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+        header('Location: https://' . $hote . $uri, true, 301);
+        exit;
+    }
+
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Connection: close');
+    echo json_encode(
+        ['success' => false, 'message' => 'HTTPS requis'],
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
+    exit;
 }
 
 /**
@@ -196,8 +311,7 @@ function origine_url(string $url): string
 function entetes_securite(): array
 {
     $apiOrigine = origine_url(api_base());
-    $requeteHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $requeteHttps = requete_https();
 
     $csp = implode('; ', [
         "default-src 'self'",
@@ -244,4 +358,5 @@ function envoyer_entetes_securite(): void
     }
 }
 
+appliquer_https_obligatoire();
 envoyer_entetes_securite();
