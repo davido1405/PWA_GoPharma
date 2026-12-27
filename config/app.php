@@ -72,7 +72,7 @@ if (!defined('BDD_PASS')) {
 
 /* --------------------------- API distante ------------------------------- */
 if (!defined('API_DISTANTE')) {
-    define('API_DISTANTE', 'https://apiassureappci-production-7708.up.railway.app/api');
+    define('API_DISTANTE', 'https://apiassureappci.onrender.com/api');
 }
 
 /* --------------------------- API Node locale ---------------------------- */
