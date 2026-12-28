@@ -26,8 +26,11 @@
    v17 : cache-busting (?v=hash) sur CSS/JS/manifest/icônes, réseau d'abord
          pour pages et assets non versionnés, cache d'abord pour les assets
          versionnés, aucune mise en cache des requêtes API authentifiées
-         (Authorization) et purge de l'ancien cache de données. */
-const CACHE_NAME = 'gopharma-v17';
+         (Authorization) et purge de l'ancien cache de données.
+   v18 : refonte de la page d'accueil (orientée bénéfices utilisateur) et
+         aperçu de la fiche pharmacie (profil, assurances, garde) sur
+         l'inscription. */
+const CACHE_NAME = 'gopharma-v18';
 const DATA_CACHE = 'gopharma-data-v2';
 const ASSETS = [
   '/',
