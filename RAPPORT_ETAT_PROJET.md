@@ -8,6 +8,20 @@
 > ⚠️ Un **second service** (`apiassureappci-production.up.railway.app`) existe sur Railway : c'est l'**ancien**,
 > non utilisé par le front. Les conclusions de la v3 le concernant ont été corrigées (voir P0-3/P0-6).
 > **Rapports détaillés** : `RAPPORT_RECETTE_FONCTIONNELLE.md` (v4.4), `RAPPORT_SECURITE.md` (90/90).
+>
+> **Mise à jour 2026-12-22 (branche `fix/prerequis-pwa`)** : le point sécurité
+> API/PWA est appliqué (voir la section « Mise à jour sécurité » en tête de
+> `RAPPORT_SECURITE.md` et `RAPPORT_CORRECTIONS.md` côté API). Points
+> structurants : CSP stricte avec configuration via balise meta
+> `gopharma-config`, Leaflet auto-hébergé, secrets BDD sortis de
+> `config/app.php` (surcharge `config/app.local.php` ignorée par git),
+> routeur/`.htaccess` durcis, `POST /api/utilisateur/deconnexion` pour révoquer
+> le refresh token, PIN 4-6 chiffres avec migration bcrypt obligatoire, TLS MySQL
+> vérifié et mode JWT strict imposé en production, plus d'`error.message` dans
+> les réponses API. Cache service worker : `gopharma-v15`. Les vérifications de
+> ce jour sont locales (mocks/variables factices) : les serveurs MySQL/API réels
+> et les harnais `tests/security`/`tests/functional` restent à rejouer dans un
+> environnement complet.
 
 ---
 

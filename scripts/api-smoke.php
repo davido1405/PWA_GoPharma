@@ -10,6 +10,12 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit("Not found\n");
+}
+
 require __DIR__ . '/../config/app.php';
 
 const BASE = 'http://localhost:8080';
@@ -142,134 +148,7 @@ try {
         'est_de_garde'   => $avant === 1,
     ]);
 
-    /* 5. Forfaits et abonnement --------------------------------------- */
-    $r = requete('GET', '/api/abonnements/forfaits');
-    $forfaits = $r['json']['data'] ?? [];
-    verifier('GET /abonnements/forfaits : 3 forfaits', count($forfaits) === 3, (string) count($forfaits));
-    $standard = null;
-    foreach ($forfaits as $f) {
-        if (($f['nom_forfait'] ?? '') === 'Standard') $standard = $f;
-    }
-    verifier('Forfait Standard avec fonctionnalités',
-        $standard !== null && is_array($standard['fonctionnalites'] ?? null),
-        json_encode($standard));
-
-    $r = requete('GET', '/api/abonnements/actif', null, ['code_pharmacie' => $codeGerant]);
-    verifier('GET /abonnements/actif : réponse exploitable', $r['statut'] === 200,
-        json_encode($r['json']));
-
-    $r = requete('GET', '/api/abonnements/historique/' . $codeGerant);
-    verifier('GET /abonnements/historique : tableau', is_array($r['json']['data'] ?? null),
-        json_encode($r['json']));
-
-    $r = requete('GET', '/api/abonnements/utilisation/' . $codeGerant);
-    $utilisation = $r['json']['data'] ?? [];
-    verifier('GET /abonnements/utilisation : lignes avec limite',
-        is_array($utilisation) && (empty($utilisation) || isset($utilisation[0]['nb_utilisations'])),
-        json_encode($utilisation));
-
-    /* 6. Contrôle d'accès --------------------------------------------- */
-    $r = requete('POST', '/api/abonnements/verifier-acces', [
-        'code_pharmacie'    => $codeGerant,
-        'code_fonctionnalite' => 'ANNONCES',
-    ]);
-    verifier('Accès ANNONCES : réponse avec clé acces',
-        in_array($r['statut'], [200, 403], true) && array_key_exists('acces', $r['json'] ?? []),
-        json_encode($r['json']));
-
-    $r = requete('POST', '/api/abonnements/verifier-acces', [
-        'code_pharmacie'    => $codeGerant,
-        'code_fonctionnalite' => 'FONCTION_INEXISTANTE',
-    ]);
-    verifier('Fonctionnalité inconnue refusée', $r['statut'] === 403 && ($r['json']['upgrade_required'] ?? false),
-        json_encode($r['json']));
-
-    /* 7. Annonces : création puis suppression -------------------------- */
-    $r = requete('GET', '/api/annonces/pharmacie', null, ['code_gerant' => $codeGerant]);
-    $annonces = $r['json']['data'] ?? [];
-    verifier('GET /annonces/pharmacie : tableau', is_array($annonces), json_encode($r['json']));
-    verifier('Les annonces exposent nombreVue', empty($annonces) || isset($annonces[0]['nombreVue']),
-        json_encode($annonces[0] ?? null));
-
-    $r = requete('POST', '/api/annonces/envoyer', [
-        'titre'       => 'Annonce de test API',
-        'contenu'     => 'Contenu de test créé par api-smoke.php.',
-        'code_gerant' => $codeGerant,
-        'type_annonce' => 'Information',
-    ]);
-    $annonce = $r['json']['data'] ?? null;
-    $idAnnonce = (int) ($annonce['id_annonce'] ?? 0);
-    verifier('Publication d\'une annonce', $r['statut'] === 200 && $idAnnonce > 0, json_encode($r['json']));
-    if ($idAnnonce > 0) {
-        nettoyer(function () use ($idAnnonce) {
-            requete('DELETE', '/api/annonces', null, ['id_annonce' => $idAnnonce]);
-        });
-    }
-
-    if ($idAnnonce > 0) {
-        $r = requete('GET', '/api/annonces/pharmacie', null, ['code_gerant' => $codeGerant]);
-        $trouve = false;
-        foreach (($r['json']['data'] ?? []) as $a) {
-            if ((int) $a['id_annonce'] === $idAnnonce) $trouve = true;
-        }
-        verifier('L\'annonce publiée apparaît dans la liste', $trouve);
-
-        $r = requete('DELETE', '/api/annonces', null, ['id_annonce' => $idAnnonce]);
-        verifier('Suppression de l\'annonce', $r['statut'] === 200 && ($r['json']['success'] ?? false),
-            json_encode($r['json']));
-        // déjà nettoyée
-        $nettoyages = [];
-    }
-
-    /* 8. Newsletter ---------------------------------------------------- */
-    $r = requete('POST', '/api/newsLetters/abonnement', ['codeUtilisateur' => $codeGerant]);
-    $abonnes = $r['json']['data'] ?? [];
-    verifier('GET des abonnés newsletter', is_array($abonnes), json_encode($r['json']));
-    verifier('Abonnés avec statut', empty($abonnes) || isset($abonnes[0]['statut_abonnement']),
-        json_encode($abonnes[0] ?? null));
-
-    $r = requete('POST', '/api/newsletters/envoyer', [
-        'code_pharmacie' => $pharmacie['code_pharmacie'] ?? '',
-        'titre'          => 'Newsletter de test',
-        'contenu'        => 'Contenu de test créé par api-smoke.php.',
-    ]);
-    $envoi = $r['json']['data'] ?? null;
-    $idEnvoi = (int) ($envoi['id_envoi'] ?? 0);
-    $idAnnonceNewsletter = (int) ($envoi['id_annonce'] ?? 0);
-    verifier('Envoi de newsletter', $r['statut'] === 200 && $idEnvoi > 0, json_encode($r['json']));
-    verifier('Nombre de destinataires calculé', $envoi !== null && array_key_exists('destinataires', $envoi),
-        json_encode($envoi));
-
-    if ($idEnvoi > 0 || $idAnnonceNewsletter > 0) {
-        nettoyer(function () use ($idAnnonceNewsletter, $idEnvoi, $pharmacie) {
-            $pdo = new PDO(
-                sprintf('mysql:host=%s;port=%d;dbname=%s', BDD_HOST, BDD_PORT, BDD_NOM),
-                BDD_USER,
-                BDD_PASS,
-                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-            );
-            if ($idAnnonceNewsletter > 0) {
-                $pdo->exec('DELETE FROM notifications WHERE id_annonce = ' . $idAnnonceNewsletter);
-                $pdo->exec('DELETE FROM historique_vue WHERE id_annonce = ' . $idAnnonceNewsletter);
-                $pdo->exec('DELETE FROM annonce WHERE id_annonce = ' . $idAnnonceNewsletter);
-            }
-            if ($idEnvoi > 0) {
-                $pdo->exec('DELETE FROM envoi_newsletter WHERE id_envoi = ' . $idEnvoi);
-            } else {
-                $pdo->exec(
-                    'DELETE FROM envoi_newsletter WHERE code_pharmacie = '
-                    . $pdo->quote($pharmacie['code_pharmacie'] ?? '')
-                    . " AND titre = 'Newsletter de test'"
-                );
-            }
-        });
-    }
-
-    /* 9. Notifications -------------------------------------------------- */
-    $r = requete('GET', '/api/notifications', null, ['code_utilisateur' => 'USER001']);
-    verifier('GET /notifications : tableau', is_array($r['json']['data'] ?? null), json_encode($r['json']));
-
-    /* 10. Inscription complète puis nettoyage -------------------------- */
+    /* 5. Inscription complète puis nettoyage -------------------------- */
     $numeroTest = '+2250700000991';
     $codeTest = null;
 
@@ -324,8 +203,8 @@ try {
             'horaires_samedi'       => '08:00 - 14:00',
             'horaires_dimanche'     => 'Fermée',
             'liste_assurance_accepte' => json_encode(['CNPS']),
-            'latitudePharmacie'     => '0',
-            'longitudePharmacie'    => '0',
+            'latitudePharmacie'     => '5.359951',
+            'longitudePharmacie'    => '-4.008256',
         ]);
         $pharmacieTest = $r['json']['data'] ?? null;
         verifier('Création de la pharmacie (inscription étape 3)',
@@ -342,8 +221,7 @@ try {
                     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
                 );
                 foreach ([
-                    'pharmacie_assurance', 'horaires_ouverture', 'envoi_newsletter', 'newsletter',
-                    'annonce', 'notifications', 'vues_pharmacie',
+                    'pharmacie_assurance', 'horaires_ouverture',
                 ] as $table) {
                     $pdo->exec("DELETE FROM `$table` WHERE code_pharmacie = " . $pdo->quote($codePharmacieTest));
                 }

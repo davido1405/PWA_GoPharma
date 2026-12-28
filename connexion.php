@@ -13,15 +13,16 @@ require_once __DIR__ . '/config/app.php';
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Connexion — GoPharma Espace pharmacie</title>
   <meta name="description" content="Connectez-vous à votre espace gérant de pharmacie GoPharma." />
-  <link rel="icon" type="image/png" href="assets/img/logo-icone.png" />
+  <link rel="icon" type="image/png" href="<?= asset_url('assets/img/logo-icone.png') ?>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/app.css" />
-  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="<?= asset_url('assets/css/app.css') ?>" />
+  <link rel="manifest" href="<?= asset_url('manifest.webmanifest') ?>" />
   <meta name="theme-color" content="#1B8A5A" />
+  <meta name="gopharma-config" content="<?= config_frontend() ?>" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <link rel="apple-touch-icon" href="assets/img/icon-192.png" />
+  <link rel="apple-touch-icon" href="<?= asset_url('assets/img/icon-192.png') ?>" />
 </head>
 <body class="min-h-screen bg-slate-50">
   <div class="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
@@ -31,7 +32,7 @@ require_once __DIR__ . '/config/app.php';
 
       <a href="/" class="relative">
         <span class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white">
-          <img src="assets/img/logo-icone.png" alt="" class="h-4 w-4" />
+          <img src="<?= asset_url('assets/img/logo-icone.png') ?>" alt="" class="h-4 w-4" />
           Espace gérant
         </span>
       </a>
@@ -41,7 +42,7 @@ require_once __DIR__ . '/config/app.php';
           Votre pharmacie,<br />pilotée en toute simplicité.
         </h1>
         <p class="mt-4 max-w-md text-brand-100">
-          Retrouvez votre profil, vos horaires, vos assurances acceptées et vos abonnés
+          Retrouvez votre profil, vos horaires et vos assurances acceptées
           depuis un tableau de bord unique.
         </p>
 
@@ -56,7 +57,7 @@ require_once __DIR__ . '/config/app.php';
             <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-white">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" class="h-3.5 w-3.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
             </span>
-            Annonces et newsletters publiées en quelques secondes
+            Photo, adresse, horaires et assurances acceptées à portée de main
           </li>
           <li class="flex items-start gap-3">
             <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-white">
@@ -76,7 +77,7 @@ require_once __DIR__ . '/config/app.php';
       <div class="w-full max-w-md">
         <div class="mb-8 flex items-center justify-between lg:hidden">
           <a href="/">
-            <img src="assets/img/logo.png" alt="GoPharma" class="h-11 w-auto" />
+            <img src="<?= asset_url('assets/img/logo.png') ?>" alt="GoPharma" class="h-11 w-auto" />
           </a>
           <a href="/" class="text-sm font-medium text-slate-500 hover:text-brand-700">Accueil</a>
         </div>
@@ -138,7 +139,7 @@ require_once __DIR__ . '/config/app.php';
         <p class="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-500">
           L'espace pharmacie est réservé aux comptes de type
           <span class="font-semibold text-slate-700">Gestionnaire de pharmacie</span>.
-          Les comptes patients sont gérés depuis l'application mobile.
+          Les comptes patients ne sont pas gérés depuis cet espace.
         </p>
 
         <p class="mt-6 text-center text-sm text-slate-500">
@@ -154,13 +155,10 @@ require_once __DIR__ . '/config/app.php';
     </main>
   </div>
 
-  <script>
-    window.GOPHARMA_CONFIG = { env: '<?= APP_ENV ?>', apiBase: '<?= api_base() ?>', debug: <?= APP_DEBUG ? 'true' : 'false' ?> };
-  </script>
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/ui.js"></script>
-  <script src="assets/js/api.js"></script>
-  <script src="assets/js/connexion.js"></script>
-  <script src="assets/js/pwa.js"></script>
+  <script src="<?= asset_url('assets/js/config.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/ui.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/api.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/connexion.js') ?>"></script>
+  <script src="<?= asset_url('assets/js/pwa.js') ?>"></script>
 </body>
 </html>

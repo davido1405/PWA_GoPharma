@@ -46,9 +46,18 @@ function attendre(condition, timeout = 20000) {
 
     verifier('Logo présent', $('#header-logo') !== null || nb('img[alt="GoPharma"]') >= 1);
     verifier('Hero principal', $('h1').textContent.includes('Gérez votre pharmacie'), $('h1').textContent.trim().slice(0, 40));
-    verifier('6 fonctionnalités', nb('#fonctionnalites article') === 6, String(nb('#fonctionnalites article')));
+    verifier('3 fonctionnalités', nb('#fonctionnalites article') === 3, String(nb('#fonctionnalites article')));
+    verifier('Modules retirés absents de la landing',
+      !/annonces?|newsletters?|abonnements?|forfaits?|statistiques?|notifications?|fcm|push/i.test(w.document.body.textContent) &&
+      w.document.querySelectorAll('a[href*="annonces"], a[href*="newsletter"], a[href*="abonnement"], a[href*="forfait"], a[href*="statistique"]').length === 0);
+    verifier('Inscription web cohérente',
+      /Inscrivez-vous depuis cette page/i.test(w.document.body.textContent) &&
+      !/application mobile/i.test(w.document.body.textContent));
+    verifier('Badge mobile à jour',
+      /Installable sur mobile et ordinateur/i.test(w.document.body.textContent) &&
+      !/bientôt disponible/i.test(w.document.body.textContent));
     verifier('3 étapes', nb('#fonctionnement .rounded-2xl') === 3, String(nb('#fonctionnement .rounded-2xl')));
-    verifier('3 forfaits', nb('#forfaits .card') === 3, String(nb('#forfaits .card')));
+    verifier('Section forfaits retirée', nb('#forfaits') === 0, String(nb('#forfaits')));
     verifier('Lien connexion présent', nb('a[href="connexion"], a[href="connexion.php"]') >= 2, String(nb('a[href="connexion"], a[href="connexion.php"]')));
     verifier('Lien inscription présent', nb('a[href="inscription"], a[href="inscription.php"]') >= 1, String(nb('a[href="inscription"], a[href="inscription.php"]')));
     verifier('Liens d’ancre', nb('a[href^="#"]') >= 4, String(nb('a[href^="#"]')));

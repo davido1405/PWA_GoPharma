@@ -10,12 +10,6 @@ const ASSURANCES = [
   { id_assurance: 5, nom_assurance: 'SAAR' },
 ];
 
-const FORFAITS = [
-  { id_forfait: 1, nom_forfait: 'Gratuit', prix: 0, duree_jours: 365, fonctionnalites: [{ nom: 'Profil de base' }] },
-  { id_forfait: 2, nom_forfait: 'Standard', prix: 15000, duree_jours: 30, fonctionnalites: [{ nom: 'Annonces', limite: 5 }] },
-  { id_forfait: 3, nom_forfait: 'Premium', prix: 30000, duree_jours: 30, fonctionnalites: [{ nom: 'Statistiques avancées' }] },
-];
-
 /* La pharmacie n'existe pas au départ : elle naît pendant le test. */
 let pharmacieCreee = null;
 const appels = [];
@@ -70,15 +64,6 @@ function router(url, init = {}) {
   }
 
   if (cible.includes('/assurance')) return reponse(ASSURANCES);
-  if (cible.includes('/abonnements/forfaits')) return reponse(FORFAITS);
-  if (cible.includes('/abonnements/actif')) return reponse(null);
-  if (cible.includes('/abonnements/historique')) return reponse([]);
-  if (cible.includes('/abonnements/utilisation')) return reponse([]);
-  if (cible.includes('/abonnements/verifier-acces')) {
-    return reponse({ acces: true, limite: null, utilise: 0, restant: null });
-  }
-  if (cible.includes('/annonces/pharmacie')) return reponse([]);
-  if (cible.includes('abonnement')) return reponse([]);
 
   return reponseErreur('route inconnue : ' + cible);
 }
@@ -131,6 +116,19 @@ function attendre(condition, timeout = 20000) {
       };
       window.scrollTo = () => {};
       window.HTMLElement.prototype.scrollIntoView = () => {};
+      window.URL.createObjectURL = () => 'blob:photo-test';
+      window.URL.revokeObjectURL = () => {};
+
+      Object.defineProperty(window.navigator, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition(ok) {
+            setTimeout(() => ok({
+              coords: { latitude: 5.359951, longitude: -4.008256 },
+            }), 10);
+          },
+        },
+      });
 
       window.fetch = async (url, init = {}) => router(url, init);
     },
@@ -173,8 +171,36 @@ function attendre(condition, timeout = 20000) {
     verifier('Téléphone prérempli', $('#telephone').value === '+2250701010101', $('#telephone').value);
     verifier('Nom de pharmacie vide', $('#nom-pharmacie').value === '');
 
+    // Position récupérée automatiquement à l'ouverture du profil de création.
+    await attendre(() => $('#latitude').value === '5.359951' && $('#longitude').value === '-4.008256');
+    verifier(
+      'Position récupérée automatiquement',
+      $('#latitude').value === '5.359951' && $('#longitude').value === '-4.008256',
+      `${$('#latitude').value} / ${$('#longitude').value}`
+    );
+
     $('#nom-pharmacie').value = 'Pharmacie du Plateau';
     $('#email').value = 'contact@plateau.ci';
+
+    // Photo en mode création : aperçu affiché, pas de bouton de publication
+    // séparé (la photo part avec « Créer ma pharmacie »).
+    const fichierPhoto = new w.File(['image'], 'devanture.png', { type: 'image/png' });
+    Object.defineProperty($('#photo-input'), 'files', { value: [fichierPhoto], configurable: true });
+    $('#photo-input').dispatchEvent(new w.Event('change', { bubbles: true }));
+    verifier('Aperçu photo affiché en création', visible('#photo-preview'));
+    verifier('Bouton Publier la photo masqué en création', $('#photo-upload').hidden === true);
+
+    // Position aberrante refusée avant l'appel API.
+    $('#latitude').value = '-38';
+    $('#longitude').value = '69';
+    $('#save-profil').dispatchEvent(new w.Event('click', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    verifier(
+      'Position hors Côte d\'Ivoire refusée',
+      !appels.some((a) => a.url.includes('/pharmacie/ajouterPharmacie')),
+      JSON.stringify(appels.map((a) => a.url))
+    );
+
     $('#latitude').value = '5.359951';
     $('#longitude').value = '-4.008256';
     $('#save-profil').dispatchEvent(new w.Event('click', { bubbles: true }));
@@ -198,6 +224,7 @@ function attendre(condition, timeout = 20000) {
       corps.get('latitudePharmacie') === '5.359951' && corps.get('longitudePharmacie') === '-4.008256',
       `${corps.get('latitudePharmacie')} / ${corps.get('longitudePharmacie')}`
     );
+    verifier('Photo transmise à la création', Boolean(corps.get('photo')));
 
     // ---- Après création : le mode création disparaît ----
     await attendre(() => $('#save-profil-label').textContent === 'Enregistrer les modifications');

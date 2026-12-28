@@ -563,53 +563,31 @@ function texteTechnique(txt) {
           bandeau === 0 && !libelleDemo ? 'OK' : 'FAIL',
           'bandeau #demo-banner = ' + bandeau + ' ; libellé « démo » visible dans la page = ' + libelleDemo);
 
-        // 3) Forfait Gratuit : les 3 modules sont annoncés mais n'affichent rien.
-        const etatModules = {};
-        const cibles = [
-          ['#/annonces', '#annonces-contenu', '#annonces-verrouille', '#new-annonce'],
-          ['#/newsletter', '#newsletter-contenu', '#newsletter-verrouille', '#new-newsletter'],
-          ['#/statistiques', '#stats-contenu', '#stats-verrouille-module', '#periode-stats'],
-        ];
-        for (const [hash, contenuSel, verrouSel, actionSel] of cibles) {
-          await page2.evaluate((h) => { window.location.hash = h; }, hash);
-          await page2.waitForTimeout(1000);
-          etatModules[hash] = await page2.evaluate(([c, v, a]) => {
-            const contenu = document.querySelector(c);
-            const verrou = document.querySelector(v);
-            const action = document.querySelector(a);
-            return {
-              contenuCache: !!contenu && contenu.classList.contains('hidden'),
-              verrouVisible: !!verrou && !verrou.classList.contains('hidden'),
-              annonce: !!verrou && /bient[oô]t disponible/i.test(verrou.innerText),
-              actionCachee: !action || action.classList.contains('hidden'),
-            };
-          }, [contenuSel, verrouSel, actionSel]);
-        }
-        const okModules = cibles.every(([hash]) => {
-          const e = etatModules[hash];
-          return e.contenuCache && e.verrouVisible && e.annonce && e.actionCachee;
-        });
-        rec('5', '5.15b', 'Forfait Gratuit : modules annoncés mais aucune donnée affichée',
-          okModules ? 'OK' : 'FAIL',
-          'annonces=' + JSON.stringify(etatModules['#/annonces']) +
-          ' ; newsletter=' + JSON.stringify(etatModules['#/newsletter']) +
-          ' ; statistiques=' + JSON.stringify(etatModules['#/statistiques']));
+        // 3) Les fonctionnalités retirées ne sont plus exposées dans l'espace.
+        const restes = await page2.evaluate(() => ({
+          navNewsletter: !!document.querySelector('[data-nav="newsletter"]'),
+          navAbonnement: !!document.querySelector('[data-nav="abonnement"]'),
+          vueNewsletter: !!document.querySelector('[data-view="newsletter"]'),
+          vueAbonnement: !!document.querySelector('[data-view="abonnement"]'),
+          forfaits: !!document.querySelector('#forfaits-list'),
+          plan: !!document.querySelector('#user-plan'),
+        }));
+        rec('5', '5.15b', 'Vues Newsletter/Abonnement, forfaits et forfait retirés du tableau de bord',
+          Object.values(restes).every((v) => !v) ? 'OK' : 'FAIL', JSON.stringify(restes));
 
-        // 4) Abonnement : forfaits réels consultables, souscription non ouverte.
-        await page2.evaluate(() => { window.location.hash = '#/abonnement'; });
-        await page2.waitForTimeout(1500);
-        const forfaits = await page2.evaluate(() =>
-          Array.from(document.querySelectorAll('#forfaits-list [data-souscrire]')).map((b) => ({
-            nom: b.getAttribute('data-souscrire'),
-            libelle: b.textContent.trim(),
-            desactive: b.disabled,
-          }))
-        );
-        const planCourant = (await page2.locator('#user-plan').innerText().catch(() => '')).trim();
-        rec('5', '5.14c', 'Forfaits réels affichés, souscription en ligne non ouverte',
-          forfaits.length > 0 && forfaits.every((f) => f.desactive) ? 'OK' : 'FAIL',
-          'plan courant = « ' + planCourant + ' » ; ' +
-            forfaits.map((f) => f.nom + ' → « ' + f.libelle + ' » (désactivé=' + f.desactive + ')').join(' | '));
+        // 4) Annonces et statistiques ont été retirées du tableau de bord.
+        const restesAnnonces = await page2.evaluate(() => ({
+          navAnnonces: !!document.querySelector('[data-nav="annonces"]'),
+          navStatistiques: !!document.querySelector('[data-nav="statistiques"]'),
+          vueAnnonces: !!document.querySelector('[data-view="annonces"]'),
+          vueStatistiques: !!document.querySelector('[data-view="statistiques"]'),
+          listeAnnonces: !!document.querySelector('#annonces-list'),
+          statsContenu: !!document.querySelector('#stats-contenu'),
+          graphiqueVues: !!document.querySelector('#chart-vues-annonces'),
+        }));
+        rec('5', '5.14c', 'Annonces et statistiques retirées du tableau de bord',
+          Object.values(restesAnnonces).every((v) => !v) ? 'OK' : 'FAIL',
+          JSON.stringify(restesAnnonces));
       }
 
       // Déconnexion

@@ -232,6 +232,29 @@ const Session = (() => {
       // localStorage hérité) pour couvrir la période de transition.
       sessionStorage.removeItem(CONFIG.SESSION_KEY);
       localStorage.removeItem(CONFIG.SESSION_KEY);
+      // Purge des réponses API mises en cache par le service worker
+      // (gopharma-data-v2, et l'ancien gopharma-data-v1) : aucune donnée de
+      // session ne doit subsister après déconnexion.
+      try {
+        if (typeof caches !== 'undefined' && caches && typeof caches.delete === 'function') {
+          ['gopharma-data-v2', 'gopharma-data-v1'].forEach(function (nom) {
+            caches.delete(nom).catch(function () {});
+          });
+        }
+      } catch (err) {
+        /* Cache Storage indisponible (tests, navigateur ancien). */
+      }
+      try {
+        if (
+          typeof navigator !== 'undefined' &&
+          navigator.serviceWorker &&
+          navigator.serviceWorker.controller
+        ) {
+          navigator.serviceWorker.controller.postMessage({ type: 'PURGE_DATA_CACHE' });
+        }
+      } catch (err) {
+        /* Service worker indisponible. */
+      }
     },
     require() {
       const s = read();
@@ -249,6 +272,7 @@ const Endpoints = {
   connexion: '/utilisateur/connexion',
   inscription: '/utilisateur/inscription',
   refresh: '/utilisateur/refresh',
+  deconnexion: '/utilisateur/deconnexion',
   profilPharmacie: '/pharmacie/profilPharmacie',
   ajouterPharmacie: '/pharmacie/ajouterPharmacie',
   assurances: '/assurance',
@@ -256,16 +280,4 @@ const Endpoints = {
   modifierPharmacie: '/pharmacie/modifierpharmacie',
   pharmacies: '/pharmacie',
   rechercherPharmacies: '/pharmacie/rechercher',
-  forfaits: '/abonnements/forfaits',
-  abonnementActif: '/abonnements/actif',
-  historique: '/abonnements/historique',
-  souscrire: '/abonnements/souscrire',
-  verifierAcces: '/abonnements/verifier-acces',
-  utilisation: '/abonnements/utilisation',
-  limites: '/abonnements/limites',
-  annonces: '/annonces/pharmacie',
-  envoyerAnnonce: '/annonces/envoyer',
-  supprimerAnnonce: '/annonces',
-  abonnesNewsletter: '/newsLetters/abonnement',
-  envoyerNewsletter: '/newsletters/envoyer',
 };

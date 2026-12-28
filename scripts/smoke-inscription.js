@@ -53,6 +53,19 @@ async function scenario() {
       };
       window.scrollTo = () => {};
       window.HTMLElement.prototype.scrollIntoView = () => {};
+      window.URL.createObjectURL = () => 'blob:photo-test';
+      window.URL.revokeObjectURL = () => {};
+
+      Object.defineProperty(window.navigator, 'geolocation', {
+        configurable: true,
+        value: {
+          getCurrentPosition(ok) {
+            setTimeout(() => ok({
+              coords: { latitude: 5.360001, longitude: -4.000002 },
+            }), 10);
+          },
+        },
+      });
 
       window.addEventListener('unhandledrejection', () => {});
 
@@ -163,6 +176,21 @@ async function scenario() {
       $('#btn-suivant [data-label]').textContent
     );
 
+    // La position de l'appareil est récupérée automatiquement à l'étape 3.
+    await attendre(() => $('#latitude').value === '5.360001' && $('#longitude').value === '-4.000002');
+    verifier(
+      'Position récupérée automatiquement',
+      $('#latitude').value === '5.360001' && $('#longitude').value === '-4.000002',
+      `${$('#latitude').value} / ${$('#longitude').value}`
+    );
+    verifier(
+      'Lien de vérification Google Maps proposé',
+      $('#lien-position').hidden === false &&
+        String($('#lien-position').href).includes('5.36') &&
+        String($('#lien-position').href).includes('-4'),
+      String($('#lien-position').href)
+    );
+
     // Étape 3 : champs obligatoires.
     soumettre();
     await attendre(() => ! $('[data-error-for="nom-pharmacie"]').classList.contains('hidden'));
@@ -173,10 +201,54 @@ async function scenario() {
 
     // Coordonnées incomplètes : la création doit être bloquée.
     $('#latitude').value = '5.359951';
+    $('#longitude').value = '';
     soumettre();
     await attendre(() => ! $('[data-error-for="coordonnees"]').classList.contains('hidden'));
     verifier('Coordonnées partielles refusées', appels.pharmacie === null);
 
+    // Position hors Côte d'Ivoire (océan) : refusée.
+    $('#latitude').value = '-38';
+    $('#longitude').value = '69';
+    soumettre();
+    await attendre(() => /Côte d'Ivoire/i.test($('[data-error-for="coordonnees"]').textContent));
+    verifier(
+      'Position hors Côte d\'Ivoire refusée',
+      appels.pharmacie === null && /Côte d'Ivoire/i.test($('[data-error-for="coordonnees"]').textContent),
+      $('[data-error-for="coordonnees"]').textContent
+    );
+
+    // Latitude et longitude inversées : refus explicite.
+    $('#latitude').value = '-4.008256';
+    $('#longitude').value = '5.359951';
+    soumettre();
+    await attendre(() => /invers/i.test($('[data-error-for="coordonnees"]').textContent));
+    verifier(
+      'Latitude et longitude inversées refusées',
+      appels.pharmacie === null && /invers/i.test($('[data-error-for="coordonnees"]').textContent),
+      $('[data-error-for="coordonnees"]').textContent
+    );
+
+    // Photo : format non accepté (SVG) refusé côté client, puis photo PNG valide.
+    const photoInvalide = new w.File(['<svg></svg>'], 'logo.svg', { type: 'image/svg+xml' });
+    Object.defineProperty($('#photo'), 'files', { value: [photoInvalide], configurable: true });
+    $('#photo').dispatchEvent(new w.Event('change', { bubbles: true }));
+    verifier(
+      'Photo SVG refusée à l\'inscription',
+      !$('#photo-error').classList.contains('hidden') &&
+        /JPEG, PNG ou WEBP/i.test($('#photo-error').textContent) &&
+        $('#photo-preview').classList.contains('hidden'),
+      $('#photo-error').textContent
+    );
+
+    const photoValide = new w.File(['image'], 'devanture.png', { type: 'image/png' });
+    Object.defineProperty($('#photo'), 'files', { value: [photoValide], configurable: true });
+    $('#photo').dispatchEvent(new w.Event('change', { bubbles: true }));
+    verifier(
+      'Aperçu photo affiché à l\'inscription',
+      $('#photo-error').classList.contains('hidden') && !$('#photo-preview').classList.contains('hidden')
+    );
+
+    $('#latitude').value = '5.359951';
     $('#longitude').value = '-4.008256';
     soumettre();
     await attendre(() => appels.pharmacie !== null);
@@ -199,6 +271,7 @@ async function scenario() {
         appels.pharmacie.get('longitudePharmacie') === '-4.008256',
       `${appels.pharmacie.get('latitudePharmacie')} / ${appels.pharmacie.get('longitudePharmacie')}`
     );
+    verifier('Photo transmise à l\'inscription', Boolean(appels.pharmacie.get('photo')));
     verifier('Aucune erreur JS', erreurs.length === 0, erreurs.join(' | '));
   } catch (e) {
     verifier('Exécution', false, e.message);

@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..');
-const pages = ['index.php', 'connexion.php', 'inscription.php', 'dashboard.php'];
+const pages = ['index.php', 'connexion.php', 'inscription.php', 'dashboard.php', 'pharmacies.php', 'carte.php'];
 const manquants = [];
 
 function existe(cible) {
@@ -21,7 +21,11 @@ for (const page of pages) {
     manquants.push(`page absente : ${page}`);
     continue;
   }
-  const html = fs.readFileSync(fichierPage, 'utf8');
+  // Les pages appellent asset_url('...') en PHP : on résout d'abord ces
+  // expressions pour vérifier le fichier sous-jacent (le ?v= est ignoré).
+  const html = fs
+    .readFileSync(fichierPage, 'utf8')
+    .replace(/<\?=\s*asset_url\(\s*['"]([^'"]+)['"]\s*\)\s*\?>/g, '$1');
   const re = /(?:src|href)="([^"]+)"/g;
   let m;
   while ((m = re.exec(html))) {

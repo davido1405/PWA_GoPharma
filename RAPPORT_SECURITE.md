@@ -5,6 +5,97 @@
 > Chaque constat est marqué **OK / FAIL / BLOQUÉ** avec preuve (requête + réponse).
 > Tests rejouables en une commande : `node tests/security/run-security-tests.js` → `tests/security/results.json`.
 
+## Mise à jour sécurité — branche `fix/prerequis-pwa` (2026-12-22)
+
+> Cette section complète l'état figé ci-dessous (daté du 18/10/2026 et conservé
+> pour historique). Elle décrit les correctifs appliqués depuis sur la branche
+> `fix/prerequis-pwa` des deux dépôts. Détail API : `RAPPORT_CORRECTIONS.md`
+> du dépôt `APIAssureAppCI`. Aucune connexion réelle MySQL/Firebase/Cloudinary
+> n'a été utilisée pour valider ces correctifs.
+
+### P0 — Exposition et contrôle d'accès
+
+| Point | Correctif | Preuve |
+|---|---|---|
+| Fichiers internes PWA exposés (`.git`, `config/`, `scripts/`, `tests/`, `.md`…) | Allowlist dans `router.php`, règles Apache dans `.htaccess`, `.dockerignore`, garde CLI dans les scripts PHP | `/.git/config`, `/config/app.php`, `/scripts/api-smoke.php` → 404 ; pages publiques → 200 |
+| Identité API forgée dans le body | Middleware JWT strict par défaut, identité prioritaire issue de `req.user`, vérifications `verifierIdentite`/`verifierProprietairePharmacie` fail-closed, `verifierIdentite("code_gerant")` sur `ajouterPharmacie`, `envoyerFCMT` lié au JWT | `tests/auth.securite.test.js`, `tests/pharmacie.test.js` (API) |
+| Rôle privilégié à l'inscription | Whitelist `Assuré`/`Pharmacien`/`Gestionnaire de pharmacie`, `Admin` refusé ; `estAdmin` insensible à la casse | `tests/inscription.test.js` (API) |
+| Mode strict désactivable en production | `AUTH_STRICT_MODE=false` ignoré si `NODE_ENV=production` | `tests/auth.securite.test.js` (API) |
+
+### P1 — Transport, sessions et navigateur
+
+- **MySQL** : TLS vérifié (`rejectUnauthorized: true`, TLS ≥ 1.2), forcé en
+  production, `MYSQL_SSL_CA` supporté, `multipleStatements: false`,
+  `MYSQL_PASSWORD` prioritaire. `tests/db_config.test.js` (API).
+- **Proxy / rate-limit** : `TRUST_PROXY` configurable, exemption locale du
+  rate-limit global limitée au hors-production.
+- **Révocation des refresh tokens** : nouvelle route API
+  `POST /api/utilisateur/deconnexion` (révocation en mémoire par empreinte
+  SHA-256 + `jti`, sans changement de schéma). La PWA appelle cette route au
+  mieux avant de purger sa session (`assets/js/api.js`, `dashboard.js`).
+- **PIN** : validation serveur 4 à 6 chiffres, migration bcrypt obligatoire des
+  anciens PIN en clair (acceptés une seule fois si la migration réussit),
+  message de connexion générique, correction du `type_utilisateur` du JWT.
+  `tests/connexion.test.js`, `tests/inscription.test.js` (API).
+- **Réponses d'erreur** : plus aucun champ `error`/`error.message`, y compris
+  en développement ; 4xx `Requête invalide`, 5xx `Erreur serveur`.
+  `tests/erreurs.test.js` (API).
+- **PWA — en-têtes/CSP** : `config/app.php` émet `Content-Security-Policy`
+  (sans `unsafe-inline` pour les scripts), `X-Content-Type-Options`,
+  `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`,
+  `Cross-Origin-Opener-Policy`, HSTS en HTTPS ; mêmes valeurs de repli dans
+  `.htaccess`. La configuration front est passée d'un script inline à une
+  balise `<meta name="gopharma-config">` lue par `assets/js/config.js`.
+- **Leaflet auto-hébergé** : `assets/vendor/leaflet/` (1.9.4, CSS/JS/marqueurs)
+  remplace le CDN unpkg dans `carte.php`.
+- **Secrets locaux** : `config/app.php` ne contient plus d'identifiants BDD
+  versionnés (surcharge via `config/app.local.php` ignoré par git, modèle
+  `config/app.local.example.php` ou variables d'environnement).
+
+### P2 — Docker, cache, journaux
+
+- **Docker PWA** : build multi-étapes (`node:20-alpine` puis `php:8.2-cli`),
+  `npm ci`, exécution non-root `www-data`, `.dockerignore` excluant
+  `scripts/`, `tests/`, `config/app.local.php`, `.env*`.
+- **Service worker** : `CACHE_NAME` porté à `gopharma-v15` ; à la déconnexion,
+  purge de `DATA_CACHE` (`gopharma-data-v1`) et message `PURGE_DATA_CACHE`.
+- **Journaux API** : suppression des `console.log/error` de debug (données
+  personnelles, réponses, piles d'appels), plus de chaîne de requête dans le
+  journal HTTP, téléphones/coordonnées retirés des logs.
+
+### Routes et changements cassants
+
+- **Nouvelle route** : `POST /api/utilisateur/deconnexion` (révoque le refresh
+  token ; répond 200 même sans jeton).
+- **Auth** : en production, `AUTH_STRICT_MODE=false` n'est plus pris en
+  compte ; un JWT valide est obligatoire sur toutes les routes non publiques.
+  `ajouterPharmacie` exige que `code_gerant` corresponde au porteur du JWT ;
+  `envoyerFCMT` prend l'identité dans le JWT.
+- **Inscription** : seuls `Assuré`, `Pharmacien`, `Gestionnaire de pharmacie`
+  sont acceptés ; PIN de 4 à 6 chiffres obligatoire.
+- **Connexion** : message d'échec générique unique ; les anciens PIN en clair
+  ne fonctionnent qu'une fois, le temps de leur migration bcrypt.
+- **Erreurs** : les réponses n'exposent plus `error`/`error.message`.
+- **MySQL** : TLS vérifié obligatoire en production (serveur compatible TLS ou
+  `MYSQL_SSL_CA`) ; utiliser un utilisateur MySQL dédié.
+- **PWA** : ne plus injecter de script inline ; la configuration front passe
+  par la balise meta `gopharma-config`. `config/app.local.php` (ignoré) ou
+  variables d'environnement pour les réglages locaux. Après mise à jour sur un
+  poste déjà équipé, le cache passe à `gopharma-v15`.
+
+### Vérifications exécutées
+
+- PWA : `npm.cmd test` → `check-ids`, `check-links`, smoke tests jsdom tous OK
+  (23/23 et 17/17 sur les derniers scénarios) ; `php -l` OK sur les fichiers PHP
+  modifiés ; contrôle local des routes bloquées (404) et des pages/statiques
+  (200), en-têtes CSP présents, aucune balise script inline de configuration.
+- API : `npm.cmd test -- --runInBand` → **14 suites, 117 tests OK**.
+- Non rejoués faute d'environnement : `php scripts/api-smoke.php`,
+  `tests/functional/run-functional-tests.js` et `tests/security/run-security-tests.js`
+  (nécessitent les serveurs locaux et MySQL ; aucune connexion réelle effectuée).
+- La fiche erronée `PHARM-20261222-Z30R8` signalée dans la base locale n'a pas
+  été modifiée.
+
 ## État figé de ce rapport (à lire en premier)
 
 **Ce rapport décrit UN SEUL état : celui après les 6 points du suivi de sécurité. Il remplace toute version antérieure.**
